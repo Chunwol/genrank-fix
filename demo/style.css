@@ -29,6 +29,7 @@ p { margin: .5rem 0; max-width: 42rem; }
 .trade { display: flex; gap: .75rem; align-items: center; margin-top: 1rem; font-weight: 600; }
 .trade select { width: auto; }
 .trade { flex-wrap: wrap; }
+.exam-actions { margin-top: 1rem; }
 .mine { margin-top: 1rem; padding: 1rem; background: var(--ground); border-left: 6px solid var(--grid); }
 .mine label { display: block; font-weight: 600; margin-top: .75rem; }
 .mine label span { font-weight: 400; color: var(--quiet); }
