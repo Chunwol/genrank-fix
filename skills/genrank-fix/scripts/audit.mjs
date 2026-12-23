@@ -2,6 +2,7 @@
 // 사용법: node audit.mjs <폴더 | http(s)://주소> [--brand 이름] [--page /경로 ...] [--json] [--save 파일] [--compare 파일]
 // 주소로 점검할 때는 처음 적은 주소를 첫 화면으로 본다. 하위 경로에 배포한 사이트도 있기 때문이다.
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
+import { isMain } from './main.mjs';
 import { lookup } from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
@@ -132,28 +133,21 @@ async function readUrl(address, extra) {
   };
 }
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    brand: { type: 'string' }, page: { type: 'string', multiple: true, default: [] }, json: { type: 'boolean' },
-    save: { type: 'string' }, compare: { type: 'string' },
-  },
-});
-
-try {
-  const target = positionals[0] ?? '.';
-  const site = /^https?:\/\//i.test(target) ? await readUrl(target, values.page) : await readFolder(path.resolve(target));
-  const result = { target, brand: values.brand ?? null, ...auditSite({ ...site, brand: values.brand }), skipped: site.skipped };
-  if (values.save) await writeFile(values.save, JSON.stringify(result, null, 2));
-  const diff = values.compare ? compareAudits(JSON.parse(await readFile(values.compare, 'utf8')), result) : null;
-  if (values.json) console.log(JSON.stringify(diff ? { ...result, diff } : result, null, 2));
-  else print(result, diff);
-} catch (error) {
-  console.error(`점검 실패: ${error.message}${error.cause ? ` (${error.cause.code ?? error.cause.message})` : ''}`);
-  process.exitCode = 1;
+export async function collect(target, pages = []) {
+  return /^https?:\/\//i.test(target) ? readUrl(target, pages) : readFolder(path.resolve(target));
 }
 
-function print(result, diff) {
+export async function auditTarget(target, { brand, pages, save, compare } = {}) {
+  const site = await collect(target, pages);
+  const result = { target, brand: brand ?? null, ...auditSite({ ...site, brand }), skipped: site.skipped };
+  if (save) await writeFile(save, JSON.stringify(result, null, 2));
+  const diff = compare ? compareAudits(JSON.parse(await readFile(compare, 'utf8')), result) : null;
+  return { site, result, diff };
+}
+
+export const explain = (error) => `${error.message}${error.cause ? ` (${error.cause.code ?? error.cause.message})` : ''}`;
+
+export function printAudit(result, diff) {
   const count = countFindings(result);
   console.log(`점검 대상: ${result.target} (페이지 ${result.pages.length}개)`);
   if (result.skipped) console.log(`주의: ${MAX_PAGES}개까지만 봤습니다. ${result.skipped}개는 점검하지 않았습니다.`);
@@ -163,11 +157,30 @@ function print(result, diff) {
   console.log('');
   for (const f of result.findings) {
     console.log(`${MARK[f.severity]} ${f.title}  (${f.file}${f.line ? `:${f.line}` : ''})`);
-    console.log(`  이유: ${f.why}\n  방법: ${f.how}`);
+    console.log(`  이유: ${f.why}\n  고치는 법: ${f.how}`);
+    if (f.example) console.log(`  예시:\n${f.example.replace(/^/gm, '    ')}`);
   }
   if (diff) {
     console.log(`\n이전 점검과 비교: 고침 ${diff.fixed.length}, 남음 ${diff.remaining.length}, 새로 생김 ${diff.added.length}`);
     for (const f of diff.fixed) console.log(`  고침: ${f.title} (${f.file})`);
     for (const f of diff.added) console.log(`  새로 생김: ${f.title} (${f.file})`);
+  }
+}
+
+if (isMain(import.meta.url)) {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      brand: { type: 'string' }, page: { type: 'string', multiple: true, default: [] }, json: { type: 'boolean' },
+      save: { type: 'string' }, compare: { type: 'string' },
+    },
+  });
+  try {
+    const { result, diff } = await auditTarget(positionals[0] ?? '.', { ...values, pages: values.page });
+    if (values.json) console.log(JSON.stringify(diff ? { ...result, diff } : result, null, 2));
+    else printAudit(result, diff);
+  } catch (error) {
+    console.error(`점검 실패: ${explain(error)}`);
+    process.exitCode = 1;
   }
 }

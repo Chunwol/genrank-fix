@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRobots, crawlerAccess, readHtml, auditSite, compareAudits } from '../skills/genrank-fix/scripts/core.mjs';
+import { parseRobots, crawlerAccess, readHtml, auditSite, compareAudits, matchQuestions, questionWords, surfacesWithCrawlers } from '../skills/genrank-fix/scripts/core.mjs';
 
 const access = (text, bot, path) => crawlerAccess(parseRobots(text), bot, path).state;
 const good = `<!doctype html><html lang="ko"><head><title>달빛커피 | 성수동 로스터리</title><meta name="description" content="성수동 로스터리">
@@ -62,4 +62,21 @@ test('짧아도 본문이 있으면 빈 페이지로 보지 않고, 꼬리말만
   assert.ok(!page(`<p>${words}</p>`).includes('empty-without-js'));
   assert.ok(page(`<div id="root"></div><footer>${words}</footer>`).includes('empty-without-js'));
   assert.ok(!page(`<div id="root"><p>${words}</p></div>`).includes('empty-without-js'));
+});
+test('질문에서 뜻이 있는 낱말만 남긴다', () => {
+  assert.deepEqual(questionWords('선물하기 좋은 빵집은 어디야?'), ['선물', '빵집']);
+  assert.deepEqual(questionWords('아침 일찍 여는 빵집 알려줘'), ['아침', '빵집']);
+  assert.deepEqual(questionWords('강남에서 임플란트 잘하는 치과 추천해줘'), ['강남', '임플란트', '치과']);
+});
+test('질문의 말이 사이트에 있는지 띄어쓰기를 무시하고 찾는다', () => {
+  const [q] = matchQuestions([{ text: '우리밀 쓰는 빵집 추천해줘' }], ['<body>우리 밀로 만든 빵</body>']);
+  assert.ok(q.found.includes('우리밀') && q.missing.includes('빵집'));
+});
+test('AI 이름을 그 회사의 검색 크롤러와 잇는다', () => {
+  const r = surfacesWithCrawlers({ questions: [{ models: [{ name: 'ChatGPT', mentions: 0, trials: 4 }] }, { models: [{ name: 'ChatGPT', mentions: 1, trials: 4 }] }] }, { 'OAI-SearchBot': { state: 'closed' } });
+  assert.deepEqual(r, [{ name: 'ChatGPT', mentions: 1, trials: 8, bot: 'OAI-SearchBot', access: 'closed' }]);
+});
+test('자동으로 고칠 문제에는 모두 고치는 법과 예시가 있다', () => {
+  const r = auditSite({ robots: { found: true, text: 'User-agent: *\nDisallow: /' }, sitemap: false, brand: 'x', pages: [{ path: 'i', isHome: true, html: '<meta name=robots content="noindex,nosnippet"><script src=a></script><script type="application/ld+json">{</script>' }] });
+  for (const f of r.findings.filter((x) => x.severity !== 'info')) assert.ok(f.how && f.example, f.id);
 });

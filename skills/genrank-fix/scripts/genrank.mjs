@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // 사용법: node genrank.mjs report <브랜드> | --domain example.com | --id <id> [--language ko|en|ja] [--json]
 //         node genrank.mjs category <검색어> [--language ko|en|ja] [--json]
-// 키는 환경 변수 GENRANK_API_KEY에서만 읽는다.
+// 키는 환경 변수 GENRANK_API_KEY나 connect.mjs가 저장한 파일에서 읽는다.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { summarizeGenRank } from './core.mjs';
+import { isMain } from './main.mjs';
 
 const OFFICIAL = 'https://www.genrank.com/api/v2';
 const DAY = 24 * 60 * 60 * 1000;
@@ -21,21 +21,29 @@ function baseUrl() {
   return override;
 }
 
+export const keyFile = () => process.env.GENRANK_KEY_FILE ?? path.join(os.homedir(), '.config', 'genrank-fix', 'key');
+
+export async function loadKey() {
+  if (process.env.GENRANK_API_KEY) return { key: process.env.GENRANK_API_KEY.trim(), from: '환경 변수' };
+  const key = await readFile(keyFile(), 'utf8').then((t) => t.trim(), () => '');
+  return key ? { key, from: keyFile() } : null;
+}
+
 export class GenRankError extends Error {
   constructor(message, code) { super(message); this.code = code; }
 }
 
-export async function call(route, params, { optional = false } = {}) {
+export async function call(route, params, { optional = false, fresh = false } = {}) {
   const url = `${baseUrl()}${route}?${new URLSearchParams(params)}`;
   const dir = process.env.GENRANK_CACHE_DIR ?? path.join(os.homedir(), '.cache', 'genrank-fix');
   const file = path.join(dir, `${createHash('sha256').update(url).digest('hex')}.json`);
-  try {
+  if (!fresh) try {
     const saved = JSON.parse(await readFile(file, 'utf8'));
     if (Date.now() - saved.at < DAY) return saved.body;
   } catch { /* 저장된 응답이 없으면 새로 읽는다 */ }
 
-  const key = process.env.GENRANK_API_KEY;
-  if (!key) throw new GenRankError('GENRANK_API_KEY가 없습니다. https://www.genrank.com/api-key 에서 무료 키를 받아 환경 변수로 넣으세요. 키를 채팅이나 코드에 붙여 넣지 마세요.', 'NO_KEY');
+  const key = (await loadKey())?.key;
+  if (!key) throw new GenRankError(`GenRank.com 키가 연결되지 않았습니다. 터미널에서 실행하세요: node "${path.join(import.meta.dirname, 'connect.mjs')}"`, 'NO_KEY');
   for (let attempt = 0; ; attempt += 1) {
     const res = await fetch(url, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(30000) });
     const body = await res.json().catch(() => ({}));
@@ -62,6 +70,10 @@ export async function findEntity({ brand, domain, language }) {
   return { entity: sure.length === 1 ? sure[0] : null, candidates: entities };
 }
 
+export const notFound = (candidates) => (candidates.length
+  ? `정확히 하나로 정할 수 없습니다. 맞는 것을 골라 --id로 다시 실행하세요.\n${candidates.map((e) => `- ${e.name} (${e.website ?? '사이트 정보 없음'}) --id ${e.id}`).join('\n')}`
+  : 'GenRank.com 지수에서 찾지 못했습니다. 측정한 질문의 답에 나오지 않은 브랜드일 수 있습니다. category 명령으로 업종의 질문과 출처를 볼 수 있습니다.');
+
 export async function report(id, language) {
   const overview = await call(`/entities/${encodeURIComponent(id)}/overview`, { language });
   // 가장 자주 언급된 카테고리를 본다. 순위만 보면 한 번 언급된 좁은 카테고리가 앞설 수 있다.
@@ -72,7 +84,7 @@ export async function report(id, language) {
   return { language, category: main?.key ?? null, ...summarizeGenRank({ overview, models, questions, citations }) };
 }
 
-function printReport(r) {
+export function printReport(r) {
   const out = [`# ${r.entity.name}: AI 답변에서 보이는 모습`, `출처: GenRank.com (${r.language} 지수, ${r.generatedAt ?? '시각 없음'})`];
   if (r.partial.length) out.push(`주의: 이번에 읽지 못한 부분이 있습니다: ${r.partial.join(', ')}`);
   out.push('', '## 카테고리 순위', ...r.ranks.map((c) => `- ${c.name}: ${c.total}개 중 ${c.rank}위 (언급 ${c.mentions}회, 질문 ${c.questions}개)`));
@@ -109,9 +121,7 @@ async function main() {
     if (!id) {
       const { entity, candidates } = await findEntity({ brand: query, domain: values.domain, language });
       if (!entity) {
-        console.error(candidates.length
-          ? `정확히 하나로 정할 수 없습니다. 맞는 것을 골라 --id로 다시 실행하세요.\n${candidates.map((e) => `- ${e.name} (${e.website ?? '사이트 정보 없음'}) --id ${e.id}`).join('\n')}`
-          : 'GenRank.com 지수에서 찾지 못했습니다. 측정한 질문의 답에 나오지 않은 브랜드일 수 있습니다. category 명령으로 업종의 질문과 출처를 볼 수 있습니다.');
+        console.error(notFound(candidates));
         process.exitCode = 2;
         return;
       }
@@ -138,7 +148,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   main().catch((error) => {
     console.error(`GenRank.com 조회 실패: ${error.message}`);
     process.exitCode = 1;

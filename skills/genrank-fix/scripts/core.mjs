@@ -148,6 +148,72 @@ const compact = (s) => s.toLowerCase().replace(/[\s\-_.·]/g, '');
 const GENERIC_TITLES = /^(home|index|untitled|document|react app|vite app|vite \+ react(?: \+ ts)?|create next app|홈|메인)$/i;
 const ORG_TYPES = /(Organization|Business|Store|Corporation|Restaurant|Brand|Product|SoftwareApplication|WebApplication|Hotel|Clinic|Dentist|Physician|School|Person|Service)$/;
 
+/** 고친 뒤의 모습. 이름과 주소는 자리 표시이므로 그대로 붙여 넣지 않는다. */
+export function exampleFor(id) {
+  if (id.startsWith('blocked-')) {
+    const bot = SEARCH_BOTS.find((b) => id === `blocked-${b.token.toLowerCase()}`);
+    return `User-agent: ${bot.token}\nDisallow: /admin    # 비공개 경로만 남기고 "Disallow: /"는 지웁니다`;
+  }
+  return {
+    'training-blocked': '',
+    'robots-unreadable': 'User-agent: *\nAllow: /',
+    'sitemap-missing': '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://내주소/</loc></url>\n</urlset>',
+    'sitemap-unlisted': 'Sitemap: https://내주소/sitemap.xml',
+    noindex: '지울 줄: <meta name="robots" content="noindex">',
+    nosnippet: '지울 줄: <meta name="robots" content="nosnippet">',
+    'empty-without-js': '<div id="root"><h1>브랜드명</h1><p>화면과 같은 본문이 첫 HTML에 있어야 합니다</p></div>',
+    title: '<title>브랜드명 | 하는 일</title>',
+    description: '<meta name="description" content="이 페이지에 실제로 있는 내용을 한두 문장으로">',
+    h1: '<h1>이 페이지의 주제</h1>',
+    lang: '<html lang="ko">',
+    canonical: '<link rel="canonical" href="https://내주소/이-페이지">',
+    'jsonld-invalid': '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"브랜드명"}</script>',
+    'jsonld-identity': '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"브랜드명","url":"https://내주소/"}</script>',
+    'brand-missing': '<p>브랜드명은 무엇을 하는 곳입니다.</p>',
+  }[id] ?? '';
+}
+
+const FILLER = /^(추천|추천해|어디|어느|어떤|무엇|뭐|뭐가|누구|가장|제일|좋은|좋아|좋을까|괜찮은|잘하는|유명한|인기|알려|해줘|줘|있어|있는|있을까|하는|하기|할|때|일찍|많이|요즘|근처|곳|것|순위|비교|브랜드|업체|best|top|the|for|what|which|are|is|in|of|to|and|a)$/i;
+const PARTICLE = /(으로|에서|에게|까지|부터|이나|은|는|이|가|을|를|의|에|로|과|와|도|만)$/;
+
+/** 질문을 뜻이 있는 낱말로 줄인다. 형태소 분석이 아니라 대략적인 추정이다. */
+export function questionWords(question) {
+  const words = question.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean)
+    .filter((w) => !FILLER.test(w) && !/(추천|알려|골라)(해|줘|주|드)/.test(w) && !/(까요?|나요|인가요?|이야|어디야|뭐야|뭐예요)$/.test(w))
+    // "여는", "쓰는" 같은 두 글자 꾸밈말은 버리고, "선물하기"는 "선물"로 줄인다.
+    .filter((w) => !/^[가-힣]는$/.test(w))
+    .map((w) => (w.length > 3 ? w.replace(/(하기|하는|할)$/, '') : w))
+    .map((w) => (w.length > 2 ? w.replace(PARTICLE, '') : w))
+    .filter((w) => w.length > 1 && !FILLER.test(w));
+  return [...new Set(words)];
+}
+
+/** GenRank 질문의 낱말이 사이트 글에 있는지 찾는다. 띄어쓰기 차이는 무시한다. */
+export function matchQuestions(questions, htmls) {
+  const text = compact(htmls.map((html) => { const r = readHtml(html); return `${r.title} ${r.description} ${r.text}`; }).join(' '));
+  return questions.map((q) => {
+    const words = questionWords(q.text);
+    const missing = words.filter((w) => !text.includes(compact(w)));
+    return { text: q.text, found: words.filter((w) => !missing.includes(w)), missing };
+  });
+}
+
+const SURFACE_BOTS = [[/chatgpt|openai|gpt/i, 'OAI-SearchBot'], [/claude/i, 'Claude-SearchBot'], [/perplexity/i, 'PerplexityBot'], [/gemini|google/i, 'Googlebot'], [/copilot|bing/i, 'Bingbot'], [/naver|네이버/i, 'Yeti']];
+
+/** AI별 언급 횟수(상위 질문 합계) 옆에 그 회사의 검색 크롤러가 막혔는지 둔다. 원인이라는 뜻은 아니다. */
+export function surfacesWithCrawlers(report, crawlers) {
+  const totals = new Map();
+  for (const m of report.questions.flatMap((q) => q.models)) {
+    const t = totals.get(m.name) ?? { name: m.name, mentions: 0, trials: 0 };
+    t.mentions += m.mentions; t.trials += m.trials;
+    totals.set(m.name, t);
+  }
+  return [...totals.values()].map((t) => {
+    const bot = SURFACE_BOTS.find(([re]) => re.test(t.name))?.[1] ?? null;
+    return { ...t, bot, access: bot ? crawlers[bot]?.state ?? null : null };
+  });
+}
+
 /**
  * @param site { robots: {found, text, unreadable?, path?}, sitemap: boolean|null,
  *               pages: [{ path, html, isHome? }], brand?: string }
@@ -155,7 +221,7 @@ const ORG_TYPES = /(Organization|Business|Store|Corporation|Restaurant|Brand|Pro
 export function auditSite(site) {
   const findings = [];
   const add = (id, severity, file, line, title, why, how) =>
-    findings.push({ key: `${id}@${file}`, id, severity, file, line, title, why, how });
+    findings.push({ key: `${id}@${file}`, id, severity, file, line, title, why, how, example: exampleFor(id) });
 
   const robotsFile = site.robots?.path ?? 'robots.txt';
   const robots = parseRobots(site.robots?.found ? site.robots.text : '');

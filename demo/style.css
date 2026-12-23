@@ -43,14 +43,23 @@ button:disabled { background: #e4eae6; border-color: #e4eae6; color: #5b6b64; cu
 ul { list-style: none; padding: 0; margin: 0; }
 .findings li { border-top: 1px solid var(--grid); padding: .9rem 0; }
 .findings { margin-top: 1rem; }
+.findings .row > div { min-width: 0; flex: 1; }
 .findings .row { display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; }
 .findings strong { display: block; }
 .findings .high strong { color: var(--pen); }
 .findings p { margin: .15rem 0 0; font-size: .93rem; color: var(--quiet); }
 .findings button { flex: none; }
 .done strong { text-decoration: line-through; text-decoration-color: var(--pen); text-decoration-thickness: 1px; }
+code { font: inherit; }
+.install pre { white-space: pre-wrap; margin: 0; flex: 1; min-width: 0; }
+.command { display: flex; gap: .5rem; align-items: stretch; max-width: 46rem; margin: .5rem 0 1rem; }
 .done pre { margin: .4rem 0 0; font-size: .8rem; color: var(--done); }
 details { margin-top: 1rem; }
+ol { padding-left: 1.4rem; margin: 0; }
+ol > li::marker { font-weight: 600; font-size: 1.05rem; }
+.findings details { margin-top: .25rem; }
+.findings summary { padding-block: .25rem; color: var(--ink); font-size: .93rem; }
+.findings details pre { font-size: .8rem; white-space: pre-wrap; margin-block: .4rem; padding: .7rem; }
 summary { cursor: pointer; font-weight: 600; color: var(--done); padding-block: .5rem; }
 .crawlers { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .25rem 1.5rem; }
 .crawlers li { display: flex; justify-content: space-between; gap: 1rem; }
@@ -58,7 +67,7 @@ summary { cursor: pointer; font-weight: 600; color: var(--done); padding-block: 
 .crawlers .closed b { color: var(--pen); }
 blockquote { margin: 0; padding: .75rem 1rem; background: var(--ground); max-height: 11rem; overflow: auto; }
 
-.answers, .install { padding-top: 4rem; }
+.answers, .where, .install { padding-top: 4rem; }
 .note { font-weight: 600; color: var(--pen); }
 .answers select { max-width: 20rem; }
 .table { overflow-x: auto; margin-block: 1rem; }
@@ -67,6 +76,7 @@ caption { text-align: left; padding-bottom: .5rem; }
 th, td { border: 1px solid var(--grid); padding: .7rem .9rem; text-align: left; font-variant-numeric: tabular-nums; }
 thead th { font-weight: 600; }
 tbody th { font-weight: 400; }
+td.ok { color: var(--done); font-weight: 600; }
 td.zero { color: var(--pen); font-weight: 600; }
 pre { background: var(--ink); color: #f3f8f5; padding: 1rem; border-radius: 3px; overflow-x: auto; margin: .5rem 0 1rem; max-width: 46rem; font: .9rem/1.6 Menlo, Consolas, 'IBM Plex Sans KR', monospace; }
 .done pre { background: none; padding: 0; white-space: pre-wrap; }

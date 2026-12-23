@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const scripts = fileURLToPath(new URL('../skills/genrank-fix/scripts/', import.meta.url));
 const run = (script, args, env = {}) => new Promise((done) => {
-  const merged = { ...process.env, GENRANK_API_KEY: '', ...env };
-  execFile(process.execPath, [path.join(scripts, script), ...args], { env: merged }, (error, stdout, stderr) => done({ code: error?.code ?? 0, stdout, stderr }));
+  const merged = { ...process.env, GENRANK_API_KEY: '', GENRANK_KEY_FILE: path.join(os.tmpdir(), 'genrank-fix-no-key'), ...env };
+  execFile(process.execPath, [path.join(scripts, script), ...args], { env: merged, timeout: 20000 }, (error, stdout, stderr) => done({ code: error?.code ?? 0, stdout, stderr }));
 });
 const temp = async (t) => { const dir = await mkdtemp(path.join(os.tmpdir(), 'genrank-fix-')); t.after(() => rm(dir, { recursive: true, force: true })); return dir; };
 const serve = async (t, handler) => {
@@ -75,7 +75,7 @@ test('이름이 비슷할 뿐이면 고르지 않고 후보를 보여 준다', a
 });
 test('키가 없거나 외부 주소로 바꾸면 멈춘다', async (t) => {
   const cache = await temp(t);
-  assert.match((await run('genrank.mjs', ['report', 'x'], { GENRANK_CACHE_DIR: cache })).stderr, /api-key/);
+  assert.match((await run('genrank.mjs', ['report', 'x'], { GENRANK_CACHE_DIR: cache })).stderr, /connect\.mjs/);
   assert.match((await run('genrank.mjs', ['report', 'x'], { GENRANK_CACHE_DIR: cache, GENRANK_API_KEY: 'k', GENRANK_API_BASE: 'https://evil.example' })).stderr, /로컬 테스트/);
 });
 test('audit: 폴더를 점검하고 전후를 비교한다', async (t) => {
@@ -122,4 +122,54 @@ test('audit: 점검 대상이 시키는 대로 다른 내부 주소에 요청하
   assert.equal(away.code, 1);
   assert.match(away.stderr, /내부 주소/);
   assert.equal(hits, 0);
+});
+
+const shop = '<html lang="ko"><title>달빛커피</title><body><h1>달빛커피</h1><p>성수 카페입니다. 원두를 매일 볶습니다.</p></body></html>';
+test('check: 키가 없어도 사이트 점검은 끝까지 한다', async (t) => {
+  const dir = await temp(t);
+  await writeFile(path.join(dir, 'index.html'), shop);
+  const r = await run('check.mjs', [dir, '--brand', '달빛커피']);
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /고치는 법/);
+  assert.match(r.stdout, /connect\.mjs/);
+});
+test('check: 저장한 키로 질문과 사이트 글을 잇는다', async (t) => {
+  const dir = await temp(t);
+  await writeFile(path.join(dir, 'index.html'), shop);
+  await writeFile(path.join(dir, 'key'), 'grk_saved\n');
+  const log = [];
+  const r = await run('check.mjs', [dir, '--brand', '달빛커피', '--json'], { GENRANK_KEY_FILE: path.join(dir, 'key'), GENRANK_API_BASE: await serve(t, api(log)), GENRANK_CACHE_DIR: path.join(dir, 'cache') });
+  assert.equal(r.code, 0, r.stderr);
+  const { link } = JSON.parse(r.stdout);
+  assert.equal(log[0].auth, 'Bearer grk_saved');
+  assert.deepEqual(link.questions.map((q) => q.missing), [[], ['조용한']]);
+  assert.deepEqual([link.surfaces[0].mentions, link.surfaces[0].trials], [3, 4]);
+});
+test('connect: 상태를 실제 호출로 확인하고, 터미널이 아니면 키를 받지 않는다', async (t) => {
+  const dir = await temp(t);
+  const env = { GENRANK_API_BASE: await serve(t, api([])), GENRANK_CACHE_DIR: dir };
+  assert.equal((await run('connect.mjs', ['--status'], env)).code, 1);
+  assert.match((await run('connect.mjs', ['--status'], { ...env, GENRANK_API_KEY: 'grk_x' })).stdout, /연결됨/);
+  assert.match((await run('connect.mjs', [], env)).stderr, /터미널/);
+});
+test('심볼릭 링크로 설치해도 실행된다', async (t) => {
+  const dir = await temp(t);
+  await symlink(scripts, path.join(dir, 'linked'), 'junction');
+  await writeFile(path.join(dir, 'index.html'), shop);
+  const out = await new Promise((done) => execFile(process.execPath, [path.join(dir, 'linked', 'audit.mjs'), dir], (e, stdout) => done(stdout)));
+  assert.match(out, /점검 대상/);
+});
+test('connect: 입력한 키를 화면에 찍지 않고 저장한다', async (t) => {
+  const dir = await temp(t);
+  const log = [];
+  const env = { ...process.env, GENRANK_API_KEY: '', GENRANK_KEY_FILE: path.join(dir, 'conf', 'key'), GENRANK_CACHE_DIR: dir, GENRANK_API_BASE: await serve(t, api(log)) };
+  const code = `process.stdin.isTTY = true; process.stdin.setRawMode = () => {}; await import(${JSON.stringify(new URL('../skills/genrank-fix/scripts/connect.mjs', import.meta.url).href)});`;
+  const out = await new Promise((done) => {
+    const child = execFile(process.execPath, ['--input-type=module', '-e', code], { env, timeout: 15000 }, (e, stdout, stderr) => done(stdout + stderr));
+    child.stdin.end('\x1b[200~grk_secretX\x7f\x1b[201~\r');
+  });
+  assert.match(out, /연결했습니다/);
+  assert.ok(!out.includes('grk_secret'));
+  assert.equal(log[0].auth, 'Bearer grk_secret');
+  assert.equal(await readFile(env.GENRANK_KEY_FILE, 'utf8'), 'grk_secret');
 });

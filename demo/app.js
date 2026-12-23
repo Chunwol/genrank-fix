@@ -1,4 +1,4 @@
-import { SEARCH_BOTS, TRAINING_BOTS, countFindings } from '../skills/genrank-fix/scripts/core.mjs';
+import { SEARCH_BOTS, TRAINING_BOTS, countFindings, matchQuestions } from '../skills/genrank-fix/scripts/core.mjs';
 import { fix, inspect } from './fixes.js';
 
 const SAMPLE = {
@@ -40,6 +40,8 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
 const STATE = { open: '열림', partial: '열림', closed: '막힘' };
 let done = [];
+let drawAnswers = () => {};
+const openHelp = new Set();
 let notes = new Map();
 
 const read = () => Object.fromEntries(FIELDS.map((id) => [id, $(id).value]));
@@ -56,6 +58,11 @@ function render() {
     button.setAttribute('aria-label', `고치기: ${f.title}`);
     button.addEventListener('click', () => { repair([f]); $('summary').scrollIntoView({ block: 'nearest' }); $('fix-all').disabled ? $('reset').focus() : $('fix-all').focus(); });
     const words = el('div', {}, el('strong', { textContent: f.title }), el('p', { textContent: `${f.file}${f.line ? ` ${f.line}번째 줄` : ''}. ${f.why}` }));
+    if (f.example) {
+      const help = el('details', { open: openHelp.has(f.key) }, el('summary', { textContent: '고치는 법' }), el('p', { textContent: f.how }), el('pre', { textContent: f.example }));
+      help.addEventListener('toggle', () => (help.open ? openHelp.add(f.key) : openHelp.delete(f.key)));
+      words.append(help);
+    }
     if (notes.has(f.key)) words.append(el('p', { textContent: notes.get(f.key) }));
     return el('li', { className: f.severity }, el('div', { className: 'row' }, words, ...(f.severity === 'info' ? [] : [button])));
   }));
@@ -68,6 +75,7 @@ function render() {
   }));
   const [page] = result.pages;
   $('reading').textContent = [page.title, page.text].filter(Boolean).join('. ') || '가져갈 글이 없습니다.';
+  drawAnswers();
 }
 
 function repair(findings) {
@@ -103,28 +111,45 @@ function showAnswers({ sample, reports }) {
   const draw = (r) => {
     const names = [...new Set(r.questions.flatMap((q) => q.models.map((m) => m.name)))];
     const rank = r.ranks[0];
-    const head = el('tr', {}, el('th', { textContent: 'AI에게 한 질문', scope: 'col' }), ...names.map((n) => el('th', { textContent: n, scope: 'col' })));
+    const head = el('tr', {}, el('th', { textContent: 'AI에게 한 질문', scope: 'col' }), ...names.map((n) => el('th', { textContent: n, scope: 'col' })), el('th', { textContent: '내 첫 화면에 없는 말', scope: 'col' }));
+    const words = matchQuestions(r.questions, [$('html').value]);
     $('answers').replaceChildren(
       el('caption', { textContent: `${r.entity.name}${rank ? `: ${rank.name} ${rank.total}개 중 ${rank.rank}위` : ''}. 칸은 "언급된 횟수 / 측정한 횟수"입니다.${sample ? '' : ' 출처: GenRank.com'}` }),
       el('thead', {}, head),
-      el('tbody', {}, ...r.questions.map((q) => el('tr', {}, el('th', { textContent: q.text, scope: 'row' }), ...names.map((n) => {
+      el('tbody', {}, ...r.questions.map((q, i) => el('tr', {}, el('th', { textContent: q.text, scope: 'row' }), ...names.map((n) => {
         const m = q.models.find((x) => x.name === n);
         return el('td', { textContent: m ? `${m.mentions} / ${m.trials}` : '측정 안 함', className: m && !m.mentions ? 'zero' : '' });
-      })))));
+      }), el('td', { textContent: words[i].missing.join(', ') || '없음', className: words[i].missing.length ? 'zero' : 'ok' })))));
     $('places').textContent = r.citedElsewhere.length ? `같은 업종의 답에 인용됐지만 이 브랜드의 주요 출처에는 없는 곳: ${r.citedElsewhere.slice(0, 5).map((d) => `${d.domain} (${d.responses}개 답변)`).join(', ')}` : '';
   };
   $('data-note').textContent = sample ? '아래 숫자는 화면을 설명하려고 만든 가상 데이터입니다. 실제 순위가 아닙니다.' : `GenRank.com에서 ${reports[0].generatedAt?.slice(0, 10) ?? ''} 기준으로 받아 둔 실제 데이터입니다.`;
   if (reports.length > 1) {
     $('pick').replaceChildren(...reports.map((r, i) => el('option', { value: i, textContent: r.entity.name })));
     $('pick').hidden = $('pick-label').hidden = false;
-    $('pick').addEventListener('change', () => draw(reports[$('pick').value]));
+    $('pick').addEventListener('change', () => drawAnswers());
   }
-  draw(reports[0]);
+  drawAnswers = () => draw(reports[$('pick').value || 0]);
+  drawAnswers();
 }
 
 // 원고지 제목: "못"을 지우고 "잘"로 고쳐 쓴 교정지. 9칸씩 두 줄이다.
 const cells = (text, className = '') => [...text].map((c) => el('span', { textContent: c, className }));
 $('manuscript').append(...cells('AI가 '), ...cells('못', 'struck'), ...cells('잘', 'added'), ...cells(' 읽'), ...cells('게고칩니다.    '));
+
+for (const pre of document.querySelectorAll('.install pre')) {
+  const button = el('button', { type: 'button', textContent: '복사' });
+  button.setAttribute('aria-label', `복사: ${pre.textContent}`);
+  button.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.textContent); button.textContent = '복사됨'; } catch {
+      getSelection().selectAllChildren(pre);
+      button.textContent = '선택됨';
+    }
+    setTimeout(() => { button.textContent = '복사'; }, 1500);
+  });
+  const box = el('div', { className: 'command' });
+  pre.replaceWith(box);
+  box.append(pre, button);
+}
 
 FIELDS.forEach((id) => $(id).addEventListener('input', () => { notes = new Map(); render(); }));
 $('fix-all').addEventListener('click', repairAll);

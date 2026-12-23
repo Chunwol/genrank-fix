@@ -1,11 +1,11 @@
 {
   "name": "genrank-fix",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "GenRank.com 데이터로 AI가 내 사이트를 어떻게 보는지 확인하고 코드를 고치는 에이전트 스킬",
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=20.11" },
   "scripts": {
     "test": "node --test tests/core.test.mjs tests/cli.test.mjs tests/demo.test.mjs",
     "snapshot": "node tools/snapshot.mjs"

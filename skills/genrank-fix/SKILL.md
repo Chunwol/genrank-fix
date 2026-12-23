@@ -2,7 +2,7 @@
 name: genrank-fix
 description: Use when someone wants AI assistants or AI search (ChatGPT, Claude, Gemini, Perplexity, Google AI Overviews, 네이버) to find, read or cite their website or brand, asks why AI does not recommend it, mentions GenRank.com, GEO, AEO or AI visibility, or wants robots.txt, JSON-LD, meta tags or crawler access checked in a site's code. 한국어 요청 예 - "AI가 우리 가게를 추천 안 해", "AI 검색에 나오게 해줘", "젠랭크로 우리 브랜드 확인해줘", "크롤러가 막혀 있는지 봐줘".
 license: MIT
-compatibility: Node.js 20 이상. 순위 조회에는 네트워크와 GENRANK_API_KEY가 필요합니다. 사이트 점검은 키 없이 됩니다.
+compatibility: Node.js 20.11 이상. 순위 조회에는 네트워크와 GenRank.com 무료 키가 필요합니다. 사이트 점검은 키 없이 됩니다.
 ---
 
 # genrank-fix
@@ -14,23 +14,23 @@ GenRank.com에서 AI가 브랜드를 어떻게 답하는지 읽고, 사이트 �
 
 ## 순서
 
-### 1. AI 답변 확인
+### 0. 키 연결 (한 번만)
 
 ```bash
-node <skill>/scripts/genrank.mjs report "브랜드명"
-node <skill>/scripts/genrank.mjs report --domain example.com
-node <skill>/scripts/genrank.mjs category "치과"
+node <skill>/scripts/connect.mjs --status
 ```
 
-- 북미 지수는 `--language en`, 일본 지수는 `--language ja`. 언어가 다르면 다른 지수이므로 순위를 섞어 비교하지 않는다.
-- 종료 코드 2는 후보가 여럿이거나 지수에 없다는 뜻이다. 후보가 나오면 사용자 사이트 주소와 맞는 것을 `--id`로 고른다. 주소로도 알 수 없으면 사용자에게 묻는다. 지수에 없으면 `category`로 업종의 질문과 출처를 본다.
-- 키가 없으면 https://www.genrank.com/api-key 에서 받아 환경 변수 `GENRANK_API_KEY`에 넣으라고 안내하고, 2번부터 진행한다. 최종 보고에 "순위 조회 안 함"이라고 쓴다.
-- 보고서 한 번에 최대 5회 호출하고 24시간 저장한다. 한도 오류가 나면 안내된 시각까지 멈춘다.
+"연결 안 됨"이면 사용자에게 아래 두 줄을 그대로 전한다. `<skill>`은 실제 절대 경로로 바꿔서 준다.
 
-### 2. 사이트 점검
+1. https://www.genrank.com/api-key 에서 무료 키를 받습니다.
+2. 새 터미널에서 `node "<skill>/scripts/connect.mjs"`를 실행하고 키를 붙여 넣습니다.
+
+키는 사용자가 자기 터미널에 직접 입력한다. 채팅으로 받거나 명령에 적지 않는다. 기다리는 동안 키 없이 1번으로 넘어가고, 그대로 끝나면 보고에 "순위 조회 안 함"이라고 쓴다. 사용자가 연결만 요청했으면 여기서 끝낸다.
+
+### 1. 한 번에 확인
 
 ```bash
-node <skill>/scripts/audit.mjs <폴더 또는 주소> --brand "브랜드명" --save <임시폴더>/before.json
+node <skill>/scripts/check.mjs <폴더 또는 주소> --brand "브랜드명" --save <임시폴더>/before.json
 ```
 
 | 프로젝트 | 점검 대상 |
@@ -39,7 +39,22 @@ node <skill>/scripts/audit.mjs <폴더 또는 주소> --brand "브랜드명" --s
 | Astro, Vite, Hugo 등 빌드하는 사이트 | 빌드한 뒤 프로젝트 폴더 |
 | Next.js, Nuxt, Rails 등 서버가 HTML을 만드는 사이트 | 실행 중인 `http://localhost:포트`, 다른 페이지는 `--page /about` |
 
-주소로 점검하면 자바스크립트를 실행하지 않은 첫 HTML을 본다. 배포 플랫폼이나 방화벽의 봇 차단은 실제 배포 주소로 점검해도 다 드러나지 않는다.
+- 브랜드 후보가 여럿이면 사용자 사이트 주소와 맞는 것을 `--id`로 고른다. 주소로도 알 수 없으면 묻는다. `--domain example.com`으로도 찾는다.
+- 지수에 없으면 `node <skill>/scripts/genrank.mjs category "업종"`으로 질문과 출처를 본다.
+- 북미 지수는 `--language en`, 일본 지수는 `--language ja`. 지수가 다르면 순위를 섞어 비교하지 않는다.
+- 최대 5회 호출하고 24시간 저장한다. 한도 오류가 나면 안내된 시각까지 멈춘다.
+- 주소로 점검하면 자바스크립트를 실행하지 않은 첫 HTML을 본다. 방화벽의 봇 차단은 다 드러나지 않는다.
+
+### 2. 고칠 순서 정하기
+
+결과의 3번 묶음 "AI 답변과 내 사이트 잇기"로 정한다.
+
+1. 검색 크롤러가 "막힘"인 AI. 언급이 적은 AI부터 고친다.
+2. `[높음]`인 나머지 문제.
+3. "없는 말"이 있는 질문. 사이트가 실제로 하는 일과 맞는 질문만 고른다. 우리밀을 쓰지 않는 빵집에 "우리밀"을 넣지 않는다.
+4. `[중간]`, `[낮음]`.
+
+"고치는 법만 알려줘"라고 하면 파일을 바꾸지 않고, 이 순서로 파일 위치, 바꿀 코드, 이유를 적어 준다.
 
 ### 3. 고치기
 
@@ -52,7 +67,7 @@ node <skill>/scripts/audit.mjs <폴더 또는 주소> --brand "브랜드명" --s
 | 학습용 크롤러 차단(`[참고]`) | 그대로 둔다 |
 | 자바스크립트 없이는 빈 본문 | 렌더링 방식을 바꾸는 큰 작업이다. 방법과 범위를 제안하고 승인을 받는다 |
 
-1번에서 얻은 질문은 본문을 고칠 때 쓴다. 사이트에 이미 답이 있는데 흩어져 있거나 이미지에만 있으면 글로 정리한다. 답이 없으면 사용자에게 사실을 묻는다.
+"없는 말" 목록은 낱말 비교라 같은 뜻의 다른 표현을 놓친다. 페이지를 직접 읽고 판단한다. 사이트에 이미 답이 있는데 흩어져 있거나 이미지에만 있으면 글로 정리한다. 답이 없으면 사용자에게 사실을 묻는다.
 
 사이트에 넣는 모든 문장과 JSON-LD 값은 코드, 기존 화면, 사용자의 말 중 하나에서 온 사실이다. 주소, 전화번호, 영업시간, 평점, 수상, 후기 가운데 근거가 없는 것은 비워 두고 사용자에게 물을 목록에 넣는다. 화면에 보이지 않는 글을 크롤러에게만 보여 주지 않는다.
 
@@ -61,7 +76,7 @@ node <skill>/scripts/audit.mjs <폴더 또는 주소> --brand "브랜드명" --s
 필요하면 다시 빌드하고 같은 대상을 점검한다. 프로젝트의 기존 테스트도 돌린다.
 
 ```bash
-node <skill>/scripts/audit.mjs <같은 대상> --brand "브랜드명" --compare <임시폴더>/before.json
+node <skill>/scripts/audit.mjs <같은 대상과 --page> --brand "브랜드명" --compare <임시폴더>/before.json
 ```
 
 "새로 생김"이 있으면 고친 뒤 끝낸다.

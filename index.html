@@ -67,24 +67,53 @@
   </section>
 
   <section class="answers" aria-labelledby="answers-title">
-    <h2 id="answers-title">고치기 전에 AI의 답부터 봅니다</h2>
-    <p>스킬은 GenRank.com API로 질문마다 어떤 AI가 브랜드를 몇 번 언급했는지 읽고, 무엇을 글로 정리할지 정합니다.</p>
+    <h2 id="answers-title">AI가 받는 질문과 내 사이트를 대조합니다</h2>
+    <p>스킬은 GenRank.com에서 사람들이 AI에게 하는 질문과 AI별 언급 횟수를 읽고, 그 질문의 말이 내 사이트에 있는지 대조합니다. 맨 오른쪽 칸은 위에 입력한 HTML로 계산하므로 본문을 고치면 바로 바뀝니다.</p>
     <p id="data-note" class="note"></p>
     <label id="pick-label" for="pick" hidden>브랜드</label><select id="pick" hidden></select>
     <div class="table" tabindex="0" role="region" aria-labelledby="answers-title"><table id="answers"></table></div>
     <p id="places"></p>
   </section>
 
+  <section class="where" aria-labelledby="where-title">
+    <h2 id="where-title">직접 고치려면</h2>
+    <p>위 목록의 "고치는 법"에 넣을 코드가 있습니다. 어느 파일에 넣는지는 사이트를 만든 방법에 따라 다릅니다.</p>
+    <div class="table" tabindex="0" role="region" aria-labelledby="where-title"><table>
+      <thead><tr><th scope="col">사이트</th><th scope="col">robots.txt</th><th scope="col">제목, 설명, 대표 주소</th><th scope="col">사이트맵</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">HTML 파일</th><td>최상위 폴더의 robots.txt</td><td>각 HTML의 head 안</td><td>최상위 폴더의 sitemap.xml</td></tr>
+        <tr><th scope="row">Next.js App Router</th><td>app/robots.ts</td><td>각 페이지의 metadata</td><td>app/sitemap.ts</td></tr>
+        <tr><th scope="row">Vite, Astro</th><td>public/robots.txt</td><td>index.html 또는 레이아웃의 head</td><td>public/sitemap.xml 또는 플러그인</td></tr>
+        <tr><th scope="row">워드프레스</th><td colspan="3">설정의 읽기 메뉴에서 "검색 엔진 가시성" 차단이 꺼져 있는지 먼저 보고, 나머지는 SEO 플러그인 한 곳에서 관리합니다.</td></tr>
+        <tr><th scope="row">사이트 제작 서비스</th><td colspan="3">관리자 화면의 검색 노출(SEO) 설정에 값을 넣습니다.</td></tr>
+      </tbody>
+    </table></div>
+    <p>고친 뒤 배포했다면 스킬에 배포 주소를 주고 다시 점검하세요. 한국 지수는 매주 일요일에 새로 측정합니다.</p>
+  </section>
+
   <section id="install" class="install" aria-labelledby="install-title">
-    <h2 id="install-title">내 프로젝트에 설치하기</h2>
-    <h3>Claude Code</h3>
-    <pre><code>/plugin marketplace add Chunwol/genrank-fix
-/plugin install genrank-fix@genrank-fix</code></pre>
-    <h3>Codex, Cursor 등 다른 에이전트</h3>
-    <pre><code>npx skills add Chunwol/genrank-fix</code></pre>
-    <p>설치한 뒤 사이트 프로젝트에서 이렇게 말하면 됩니다.</p>
-    <pre><code>AI 검색에서 우리 가게가 잘 읽히게 고쳐줘. 이름은 예시빵집이야.</code></pre>
-    <p>순위 조회에는 <a href="https://www.genrank.com/api-key">GenRank.com 무료 키</a>가 필요합니다. 사이트 점검과 수정은 키 없이 됩니다.</p>
+    <h2 id="install-title">내 프로젝트에서 쓰기</h2>
+    <ol>
+      <li>
+        <h3>설치합니다</h3>
+        <p>Claude Code에 차례로 입력합니다.</p>
+        <pre><code>/plugin marketplace add Chunwol/genrank-fix</code></pre>
+        <pre><code>/plugin install genrank-fix@genrank-fix</code></pre>
+        <p>Codex, Cursor 등 다른 에이전트는 터미널에서 설치합니다. Node.js 20.11 이상이 필요합니다.</p>
+        <pre><code>npx skills add Chunwol/genrank-fix</code></pre>
+      </li>
+      <li>
+        <h3>GenRank.com 키를 연결합니다</h3>
+        <p><a href="https://www.genrank.com/api-key">무료 키</a>를 받은 뒤 에이전트에게 말하면, 키를 입력할 명령을 알려 줍니다. 키는 채팅이 아니라 내 터미널에 입력합니다. 건너뛰어도 사이트 점검과 수정은 됩니다.</p>
+        <pre><code>genrank-fix 키 연결해줘</code></pre>
+      </li>
+      <li>
+        <h3>사이트 프로젝트에서 말합니다</h3>
+        <pre><code>genrank-fix로 우리 사이트 고쳐줘. 이름은 예시빵집이야.</code></pre>
+        <p>파일을 바꾸지 않고 방법만 보려면 이렇게 말합니다.</p>
+        <pre><code>genrank-fix로 점검하고 고치는 법만 알려줘. 이름은 예시빵집이야.</code></pre>
+      </li>
+    </ol>
   </section>
 </main>
 
