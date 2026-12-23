@@ -107,3 +107,19 @@ test('audit: 하위 경로에 배포한 사이트도 첫 화면으로 점검한�
   const r = JSON.parse((await run('audit.mjs', [`${base}/shop/`, '--page', '/shop/about', '--brand', '달빛', '--json'])).stdout);
   assert.deepEqual(r.findings.filter((f) => f.id === 'brand-missing').map((f) => f.file), ['/shop/']);
 });
+test('audit: 점검 대상이 시키는 대로 다른 내부 주소에 요청하지 않는다', async (t) => {
+  let hits = 0;
+  const inner = await serve(t, (req, res) => { hits += 1; res.end('secret'); });
+  const page = '<html lang="ko"><title>달빛</title><body>글</body></html>';
+  const site = await serve(t, (req, res) => {
+    if (req.url === '/robots.txt') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end(`Sitemap: ${inner}/admin`); }
+    if (req.url === '/away') { res.writeHead(302, { location: `${inner}/admin` }); return res.end(); }
+    if (req.url === '/moved') { res.writeHead(302, { location: '/' }); return res.end(); }
+    res.writeHead(200, { 'content-type': 'text/html' }); return res.end(page);
+  });
+  assert.equal((await run('audit.mjs', [`${site}/moved`])).code, 0);
+  const away = await run('audit.mjs', [`${site}/away`]);
+  assert.equal(away.code, 1);
+  assert.match(away.stderr, /내부 주소/);
+  assert.equal(hits, 0);
+});

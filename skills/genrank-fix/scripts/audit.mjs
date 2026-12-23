@@ -2,6 +2,8 @@
 // 사용법: node audit.mjs <폴더 | http(s)://주소> [--brand 이름] [--page /경로 ...] [--json] [--save 파일] [--compare 파일]
 // 주소로 점검할 때는 처음 적은 주소를 첫 화면으로 본다. 하위 경로에 배포한 사이트도 있기 때문이다.
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
+import { lookup } from 'node:dns/promises';
+import { BlockList } from 'node:net';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { auditSite, compareAudits, countFindings, SEARCH_BOTS, TRAINING_BOTS } from './core.mjs';
@@ -45,9 +47,32 @@ async function readFolder(folder) {
   };
 }
 
-async function get(url) {
-  const res = await fetch(url, { headers: { 'User-Agent': 'genrank-fix-audit' }, signal: AbortSignal.timeout(15000) });
-  return { status: res.status, type: res.headers.get('content-type') ?? '', robotsTag: res.headers.get('x-robots-tag') ?? '', text: await res.text() };
+const PRIVATE = new BlockList();
+for (const [net, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.168.0.0', 16]]) PRIVATE.addSubnet(net, bits, 'ipv4');
+for (const [net, bits] of [['::', 127], ['fc00::', 7], ['fe80::', 10]]) PRIVATE.addSubnet(net, bits, 'ipv6');
+
+// 점검 대상 사이트가 리디렉션으로 내 PC나 사내망에 요청을 보내게 하지 못하도록 한다.
+async function assertPublic(url) {
+  if (!/^https?:$/.test(url.protocol)) throw new Error(`${url.protocol} 주소로 넘겨서 멈췄습니다.`);
+  const found = await lookup(url.hostname.replace(/^\[|\]$/g, ''), { all: true });
+  if (found.some((a) => PRIVATE.check(a.address, a.family === 6 ? 'ipv6' : 'ipv4'))) throw new Error(`내부 주소(${url.host})로 넘겨서 멈췄습니다.`);
+}
+
+/** 사용자가 적은 origin은 그대로 믿고, 다른 곳으로 넘어갈 때만 공개 주소인지 확인한다. */
+async function get(start, { sameOrigin = false } = {}) {
+  let url = start;
+  for (let hop = 0; hop < 6; hop += 1) {
+    const res = await fetch(url, { redirect: 'manual', headers: { 'User-Agent': 'genrank-fix-audit' }, signal: AbortSignal.timeout(15000) });
+    const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
+    if (!location) return { status: res.status, type: res.headers.get('content-type') ?? '', robotsTag: res.headers.get('x-robots-tag') ?? '', text: await res.text() };
+    await res.body?.cancel();
+    url = new URL(location, url);
+    if (url.origin !== start.origin) {
+      if (sameOrigin) throw new Error('다른 사이트로 넘겼습니다.');
+      await assertPublic(url);
+    }
+  }
+  throw new Error('리디렉션이 너무 많습니다.');
 }
 
 async function readUrl(address, extra) {
@@ -56,7 +81,10 @@ async function readUrl(address, extra) {
   const robots = await get(new URL('/robots.txt', base));
   const robotsOk = robots.status === 200 && !/html/i.test(robots.type);
   const listed = robotsOk ? robots.text.match(/^\s*sitemap\s*:\s*(\S+)/im)?.[1] : null;
-  const sitemap = await get(new URL(listed ?? '/sitemap.xml', base)).catch(() => null);
+  const sitemapUrl = URL.canParse(listed ?? '', base) ? new URL(listed ?? '/sitemap.xml', base) : null;
+  // 다른 도메인의 사이트맵은 정상적인 설정이지만 요청하지 않고, 적혀 있다는 사실만 믿는다.
+  const elsewhere = Boolean(listed && sitemapUrl && sitemapUrl.origin !== base.origin);
+  const sitemap = sitemapUrl && !elsewhere ? await get(sitemapUrl, { sameOrigin: true }).catch(() => null) : null;
   const pages = [];
   for (const p of paths) {
     const page = await get(new URL(p, base));
@@ -67,7 +95,7 @@ async function readUrl(address, extra) {
   }
   return {
     robots: { found: robotsOk, text: robotsOk ? robots.text : '', unreadable: robots.status >= 500 || robots.status === 429 },
-    sitemap: Boolean(sitemap?.status === 200 && /<(urlset|sitemapindex)\b/i.test(sitemap.text)),
+    sitemap: elsewhere || Boolean(sitemap?.status === 200 && /<(urlset|sitemapindex)\b/i.test(sitemap.text)),
     pages,
     skipped: 0,
   };
