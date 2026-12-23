@@ -79,7 +79,7 @@ button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: .4rem 1r
 button:hover { background: var(--ground); }
 .primary { background: var(--pen); border-color: var(--pen); color: #fff; }
 .primary:hover { background: #9d1025; }
-button:disabled { background: #e4eae6; border-color: #e4eae6; color: #5b6b64; cursor: default; }
+button:disabled, .primary:disabled:hover, .quiet button:disabled:hover { background: #e4eae6; border-color: #e4eae6; color: #5b6b64; cursor: default; }
 .score { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; justify-content: space-between; align-items: center; }
 #summary { font-size: 1.2rem; font-weight: 600; margin: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
