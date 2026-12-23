@@ -4,7 +4,7 @@
 
 [GenRank.com](https://www.genrank.com/)은 매주 AI 6곳에 같은 질문을 합니다. genrank-fix는 그 질문을 시험 문제로, 내 사이트의 문장을 답으로 삼아 채점합니다. 개편하다가 답이 이미지로 바뀌거나 AI 검색의 크롤러가 막히면 PR에서 실패합니다. 답을 고치는 일은 에이전트 스킬이 합니다.
 
-**[설치 없이 체험하기](https://chunwol.github.io/genrank-fix/)**
+**[설치 없이 체험하기](https://chunwol.github.io/genrank-fix/)** | [시연 영상 1분 35초](https://github.com/Chunwol/genrank-fix/releases/download/v0.4.0/genrank-fix-demo.mp4)
 
 업종을 고르고 "내 사이트로 시험 보기"에 첫 화면 소스를 붙여 넣으면 내 사이트도 바로 채점합니다. 업종 11개의 실제 질문이 들어 있고, 붙여 넣은 코드는 브라우저 밖으로 나가지 않습니다.
 
