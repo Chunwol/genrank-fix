@@ -90,6 +90,23 @@ node genrank.mjs report "브랜드명"                       # AI 답변만 조�
 node genrank.mjs category "치과"                         # 업종의 질문과 출처
 ```
 
+## GenRank.com API를 쓰는 곳
+
+| 하는 일 | API |
+|---|---|
+| 업종의 질문을 시험 문제로 받기 | `/categories`, `/categories/{key}/questions` |
+| 질문마다 지금 AI가 답하는 이름과 횟수 | `/questions/{slug}/results` |
+| 내 브랜드의 언급 횟수와 순위 | `/entities/search`, `/entities/{id}/overview`, `/models` |
+| AI가 인용하는 사이트 | `/categories/{key}/citations` |
+
+체험 페이지는 키를 노출하지 않으려고 이 API로 미리 받아 둔 문제([exams.json](demo/exams.json))를 씁니다. 스킬과 명령줄 도구는 내 키로 바로 조회합니다.
+
+## 확인한 것
+
+- 자동 테스트 44개를 Windows와 Ubuntu, Node.js 20과 22에서 돌립니다.
+- 소개 글을 이미지로 바꾼 [시연 PR](https://github.com/Chunwol/genrank-fix/pull/1)은 `exam` 검사에서 실패합니다.
+- 새 Claude Code 세션에 가상의 펜션 사이트를 맡겼을 때 2분 32초 동안 점검 문제 11개가 0개가 됐고, 시험은 3문제 중 2문제를 맞혔습니다. 근거가 없는 자쿠지 질문은 지어내지 않고 빈칸으로 두었습니다. 한 번 실행한 결과입니다.
+
 ## 비슷한 도구와 다른 점
 
 AI 검색용으로 사이트를 점검하는 스킬은 이미 많습니다. [geo-seo-claude](https://github.com/zubair-trabzada/geo-seo-claude)가 대표적이고 점검 범위도 더 넓습니다. 사이트 구조를 점수로 매기는 CI 도구도 있습니다. genrank-fix는 구조 점수가 아니라, GenRank.com이 AI에게 실제로 묻는 질문의 답이 내 사이트에 있는지를 채점합니다.

@@ -62,6 +62,7 @@ function render() {
   const problems = result.findings.filter((f) => f.severity !== 'info');
   $('summary').textContent = problems.length ? `고칠 곳 ${problems.length}개, 급한 것 ${count.high}개` : '고칠 곳이 없습니다';
   $('fix-all').disabled = !problems.length;
+  $('bench-count').textContent = $('summary').textContent;
   $('findings').replaceChildren(...result.findings.map((f) => {
     const button = el('button', { type: 'button', textContent: '고치기' });
     button.setAttribute('aria-label', `고치기: ${f.title}`);
@@ -126,14 +127,19 @@ function drawExam() {
     });
     return el('li', { className: q.state },
       el('h4', { textContent: q.text }),
-      el('p', { textContent: `지금 AI가 많이 답하는 이름: ${named.map((n) => `${n.name} (${n.trials}번 중 ${n.mentions}번)`).join(', ') || '없음'}` }),
+      el('p', { textContent: named.length ? `지금 AI가 많이 답하는 이름 (${named[0].trials}번 물었을 때)` : '지금 AI가 여러 번 답한 이름이 없습니다.' }),
+      el('ul', { className: 'names' }, ...named.map((n) => {
+        const bar = el('i'); bar.style.setProperty('--share', n.mentions / n.trials);
+        return el('li', {}, el('span', { textContent: n.name }), bar, el('b', { textContent: `${n.mentions}번` }));
+      })),
       el('label', { htmlFor: select.id, textContent: '우리 사이트의 답' }), select,
       el('p', { className: 'state', textContent: guessed.has(slug) && q.state === 'right' ? '질문의 말이 들어 있어 고른 문장입니다. 답이 맞는지 확인하세요.' : NOTE[q.state] }));
   }));
   $('students').replaceChildren(...result.students.map((s) => el('li', { className: s.right < s.total || !s.total ? 'closed' : 'open' }, el('span', { textContent: s.label }), el('b', { textContent: `${s.right} / ${s.total}` }))));
   $('verdict').className = `verdict ${result.passed ? 'pass' : 'fail'}`;
   $('verdict').replaceChildren(el('strong', { textContent: result.passed ? '배포 전 검사 통과' : '배포 전 검사 실패' }),
-    result.passed ? el('p', { textContent: '적어 둔 답이 모두 읽힙니다.' }) : el('ul', {}, ...result.problems.map((p) => el('li', { textContent: p }))));
+    !sentences.length ? el('p', { textContent: '이 소스에는 크롤러가 읽을 글이 없습니다. 자바스크립트로 화면을 그리는 사이트라면 글이 든 HTML을 서버에서 내보내야 합니다.' })
+      : result.passed ? el('p', { textContent: '적어 둔 답이 모두 읽힙니다.' }) : el('ul', {}, ...result.problems.map((p) => el('li', { textContent: p }))));
   $('redesign').disabled = !result.questions.some((q) => q.quote && $('html').value.includes(q.quote));
   const state = read();
   $('exam-fix').disabled = !inspect(state).findings.some((f) => f.severity !== 'info' && fix(state, f).state);

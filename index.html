@@ -51,21 +51,20 @@
     </form>
     <div class="actions exam-actions">
       <button id="exam-fix" class="primary" type="button">읽히게 고치기</button>
-      <button id="redesign" type="button">글을 배너 이미지로 바꾸기</button>
-      <button id="exam-reset" type="button">예시로 되돌리기</button>
-      <button id="save-exam" type="button">시험지 파일 받기</button>
+      <button id="redesign" type="button">글을 배너 이미지로 바꿔 보기</button>
+      <span class="quiet"><button id="exam-reset" type="button">예시로 되돌리기</button>
+      <button id="save-exam" type="button">시험지 파일 받기</button></span>
     </div>
     <ol id="questions" class="questions"></ol>
     <h3>AI 검색별 점수</h3>
-    <ul id="students" class="crawlers"></ul>
+    <ul id="students" class="crawlers students"></ul>
     <div id="verdict" class="verdict"></div>
   </section>
 
-  <section class="bench" aria-labelledby="bench-title">
-    <div class="bench-head">
-      <h2 id="bench-title">답안지는 사이트 코드입니다</h2>
-      <p id="bench-info">가상의 펜션 사이트입니다. 여기서 코드를 고치면 위 시험도 바로 다시 채점합니다.</p>
-    </div>
+  <details class="bench" id="bench">
+    <summary><span class="bench-title">사이트 코드 보고 직접 고치기</span> <span id="bench-count"></span></summary>
+    <p id="bench-info">가상의 펜션 사이트입니다. 여기서 코드를 고치면 위 시험도 바로 다시 채점합니다.</p>
+    <div class="bench-body">
     <div class="source">
       <label for="robots">robots.txt</label>
       <textarea id="robots" rows="10" spellcheck="false" autocapitalize="off"></textarea>
@@ -93,12 +92,10 @@
       <h3>크롤러가 가져가는 글</h3>
       <blockquote id="reading"></blockquote>
     </div>
-  </section>
-
-  <section class="where" aria-labelledby="where-title">
-    <h2 id="where-title">직접 고치려면</h2>
-    <p>위 목록의 "고치는 법"에 넣을 코드가 있습니다. 어느 파일에 넣는지는 사이트를 만든 방법에 따라 다릅니다.</p>
-    <div class="table" tabindex="0" role="region" aria-labelledby="where-title"><table>
+    <div class="where">
+      <h3>어느 파일에 넣나</h3>
+      <p>"고치는 법"의 코드를 넣는 곳은 사이트를 만든 방법에 따라 다릅니다.</p>
+    <div class="table" tabindex="0" role="region" aria-label="사이트별 고치는 위치"><table>
       <thead><tr><th scope="col">사이트</th><th scope="col">robots.txt</th><th scope="col">제목, 설명, 대표 주소</th><th scope="col">사이트맵</th></tr></thead>
       <tbody>
         <tr><th scope="row">HTML 파일</th><td>최상위 폴더의 robots.txt</td><td>각 HTML의 head 안</td><td>최상위 폴더의 sitemap.xml</td></tr>
@@ -108,8 +105,9 @@
         <tr><th scope="row">사이트 제작 서비스</th><td colspan="3">관리자 화면의 검색 노출(SEO) 설정에 값을 넣습니다.</td></tr>
       </tbody>
     </table></div>
-    <p>고친 뒤 배포했다면 스킬에 배포 주소를 주고 다시 점검하세요. 한국 지수는 매주 일요일에 새로 측정합니다.</p>
-  </section>
+    </div>
+    </div>
+  </details>
 
   <section id="install" class="install" aria-labelledby="install-title">
     <h2 id="install-title">내 프로젝트에서 쓰기</h2>
