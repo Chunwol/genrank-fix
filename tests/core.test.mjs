@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseRobots, crawlerAccess, readHtml, auditSite, compareAudits } from '../skills/genrank-fix/scripts/core.mjs';
+
+const access = (text, bot, path) => crawlerAccess(parseRobots(text), bot, path).state;
+const good = `<!doctype html><html lang="ko"><head><title>달빛커피 | 성수동 로스터리</title><meta name="description" content="성수동 로스터리">
+<link rel="canonical" href="https://a.example/"><script type="application/ld+json">{"@type":"CafeOrCoffeeShop","name":"x"}</script>
+<script type="application/ld+json">{"@graph":[{"@type":["Organization"],"name":"달빛커피"}]}</script></head><body><h1>달빛 커피</h1><p>${'원두를 매일 볶습니다. '.repeat(20)}</p></body></html>`;
+const audit = (html, extra = {}) => auditSite({ robots: { found: true, text: 'User-agent: *\nAllow: /\nSitemap: https://a.example/sitemap.xml' }, sitemap: true, pages: [{ path: 'index.html', html, isHome: true }], ...extra });
+const ids = (r) => r.findings.map((f) => f.id);
+
+test('robots: 이름이 맞는 그룹이 * 그룹보다 우선한다', () => {
+  const t = 'User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nAllow: /';
+  assert.equal(access(t, 'Googlebot'), 'open');
+  assert.equal(access(t, 'PerplexityBot'), 'closed');
+});
+test('robots: 연속된 User-agent는 한 그룹이고 빈 Disallow는 허용이다', () => {
+  assert.equal(access('User-agent: A\nUser-agent: Yeti\nDisallow: /', 'yeti'), 'closed');
+  assert.equal(access('User-agent: *\nDisallow:', 'Yeti'), 'open');
+});
+test('robots: 긴 규칙이 이기고 길이가 같으면 허용한다', () => {
+  assert.equal(access('User-agent: *\nDisallow: /\nAllow: /$', 'Yeti'), 'partial');
+  assert.equal(access('User-agent: *\nDisallow: /\nAllow: /', 'Yeti'), 'partial');
+  assert.equal(access('User-agent: *\nDisallow: /admin', 'Yeti'), 'partial');
+  assert.equal(access('User-agent: *\nDisallow: /*.pdf$', 'Yeti', '/a.pdf'), 'closed');
+  assert.equal(access('User-agent: *\nDisallow: /*', 'Yeti'), 'closed');
+});
+test('robots: 비었거나 주석·BOM·CR이 있어도 읽는다', () => {
+  assert.equal(access('', 'Yeti'), 'open');
+  assert.equal(access('\uFEFFUser-agent: * # all\r\nDisallow: / # no\r\n', 'Yeti'), 'closed');
+});
+test('html: 주석과 스크립트 안의 글은 본문이 아니다', () => {
+  const r = readHtml('<title>A &amp; B</title><!-- <h1>숨김</h1> --><body><script>var a="<h1>x</h1>"</script><p>보임</p></body>');
+  assert.equal(r.title, 'A & B');
+  assert.deepEqual(r.headings, []);
+  assert.equal(r.text, '보임');
+});
+test('잘 만든 페이지는 지적이 없다', () => assert.deepEqual(ids(audit(good, { brand: '달빛커피' })), []));
+test('빈 SPA와 기본 제목을 찾는다', () => {
+  const found = ids(audit('<html><head><title>Vite App</title></head><body><div id="root"></div><script src="/a.js"></script></body></html>', { brand: '달빛커피' }));
+  for (const id of ['empty-without-js', 'title', 'description', 'h1', 'lang', 'canonical', 'jsonld-identity', 'brand-missing']) assert.ok(found.includes(id), id);
+});
+test('noindex, nosnippet, 깨진 JSON-LD의 줄 번호를 알려 준다', () => {
+  const r = audit(good.replace('<title>', '\n<meta content="NOINDEX, nosnippet" name="robots">\n<title>').replace('{"@type"', '{@type"'));
+  assert.equal(r.findings.find((f) => f.id === 'noindex').line, 2);
+  assert.ok(ids(r).includes('nosnippet'));
+  assert.ok(ids(r).includes('jsonld-invalid'));
+});
+test('학습용 크롤러 차단은 문제가 아니라 참고로 둔다', () => {
+  const r = audit(good, { robots: { found: true, text: 'User-agent: GPTBot\nDisallow: /\nSitemap: x' } });
+  assert.deepEqual(r.findings.map((f) => f.severity), ['info']);
+});
+test('비교: 고침, 남음, 새로 생김을 나눈다', () => {
+  const before = audit(good.replace(' lang="ko"', '').replace(/<h1>.*<\/h1>/, ''));
+  const after = audit(good.replace(' lang="ko"', '').replace(/<link[^>]*>/, ''));
+  const d = compareAudits(before, after);
+  assert.deepEqual([ids({ findings: d.fixed }), ids({ findings: d.remaining }), ids({ findings: d.added })], [['h1'], ['lang'], ['canonical']]);
+});
+test('짧아도 본문이 있으면 빈 페이지로 보지 않고, 꼬리말만 있는 앱 껍데기는 잡는다', () => {
+  const page = (body) => ids(audit(`<html lang="ko"><title>달빛커피</title><body>${body}<script src="/a.js"></script></body></html>`));
+  const words = '매일 아침 원두를 볶습니다. 성수동에서 아침 일곱 시에 문을 열고 저녁 여덟 시에 닫습니다.';
+  assert.ok(!page(`<p>${words}</p>`).includes('empty-without-js'));
+  assert.ok(page(`<div id="root"></div><footer>${words}</footer>`).includes('empty-without-js'));
+  assert.ok(!page(`<div id="root"><p>${words}</p></div>`).includes('empty-without-js'));
+});

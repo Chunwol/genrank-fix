@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { execFile } from 'node:child_process';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const scripts = fileURLToPath(new URL('../skills/genrank-fix/scripts/', import.meta.url));
+const run = (script, args, env = {}) => new Promise((done) => {
+  const merged = { ...process.env, GENRANK_API_KEY: '', ...env };
+  execFile(process.execPath, [path.join(scripts, script), ...args], { env: merged }, (error, stdout, stderr) => done({ code: error?.code ?? 0, stdout, stderr }));
+});
+const temp = async (t) => { const dir = await mkdtemp(path.join(os.tmpdir(), 'genrank-fix-')); t.after(() => rm(dir, { recursive: true, force: true })); return dir; };
+const serve = async (t, handler) => {
+  const server = http.createServer(handler);
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  return `http://127.0.0.1:${server.address().port}`;
+};
+
+// 응답 모양은 GenRank.com API v2 문서(2.13.1)를 따른 가상 데이터다.
+const api = (log, opts = {}) => (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  log.push({ path: url.pathname, query: Object.fromEntries(url.searchParams), auth: req.headers.authorization });
+  const send = (status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json', ...headers }); res.end(JSON.stringify(body)); };
+  if (opts.limit && log.length === 1) return send(429, { error: 'slow', code: 'RATE_LIMITED' }, { 'retry-after': '1' });
+  if (opts.quota) return send(429, { error: '오늘 한도를 다 썼습니다', code: 'QUOTA_EXCEEDED' }, { 'retry-after': '30' });
+  if (url.pathname === '/entities/search') return send(200, { entities: opts.entities ?? [{ id: 'e1', name: '달빛커피', match: { kind: 'exact' } }] });
+  if (url.pathname === '/entities/e1/overview') return send(301, { redirected_to: { id: 'e2' } }, { location: `/entities/e2/overview${url.search}` });
+  if (url.pathname === '/entities/e2/overview') return send(200, {
+    meta: { generated_at: '2026-12-20T00:00:00Z' }, entity: { id: 'e2', slug: 'moon', name: '달빛커피', site: { host: 'moon.example', cited_answers: 0, reading: { read_at: '2026-12-01', crawlers: { yeti: 'closed' }, sitemap: false } } },
+    categories: [{ key: 'narrow', name_ko: '좁은', level: 3, rank: 1, total: 2, mentions_4w: 1, questions: 1 }, { key: 'cafe', name_ko: '카페', level: 2, rank: 9, total: 40, mentions_4w: 12, questions: 3 }],
+    questions: [{ slug: 'q1', text: '성수 카페 추천', models: [{ model_id: 'm/1', trials: 4, mentions: 3 }] }],
+    co_mentions: [{ name: '별빛커피', answers: 5 }], sources: [{ domain: 'moon.example', type: 'other', answers: 1 }], partial: [],
+  });
+  if (url.pathname === '/models') return send(200, { models: [{ model_id: 'm/1', name: '모델하나' }] });
+  if (url.pathname === '/categories/cafe/questions') return send(200, { questions: [{ slug: 'q1', text: '성수 카페 추천', status: 'active' }, { slug: 'q2', text: '조용한 카페', status: 'active' }] });
+  if (url.pathname === '/categories/cafe/citations') return send(503, { error: 'x', code: 'UNAVAILABLE' }, { 'retry-after': '1' });
+  return send(404, { error: 'no', code: 'NOT_FOUND' });
+};
+
+test('report: 병합된 id를 따라가고, 언급이 많은 카테고리를 보고, 두 번째 실행은 저장된 응답을 쓴다', async (t) => {
+  const log = [];
+  const env = { GENRANK_API_KEY: 'grk_test', GENRANK_API_BASE: await serve(t, api(log)), GENRANK_CACHE_DIR: await temp(t) };
+  const first = await run('genrank.mjs', ['report', '달빛커피'], env);
+  assert.equal(first.code, 0, first.stderr);
+  assert.match(first.stdout, /출처: GenRank\.com/);
+  assert.match(first.stdout, /모델하나 3\/4/);
+  assert.match(first.stdout, /조용한 카페/);
+  assert.match(first.stdout, /yeti\(closed\)/);
+  assert.equal(log[0].query.q, '달빛커피');
+  assert.ok(log.every((r) => r.auth === 'Bearer grk_test'));
+  assert.ok(!log.some((r) => r.path.includes('narrow')));
+  assert.ok(!first.stdout.includes('grk_test'));
+  const calls = log.filter((r) => !r.path.endsWith('/citations')).length;
+  await run('genrank.mjs', ['report', '달빛커피', '--json'], env);
+  assert.equal(log.filter((r) => !r.path.endsWith('/citations')).length, calls);
+});
+test('분당 한도는 기다렸다 한 번 더, 하루 한도는 바로 멈춘다', async (t) => {
+  const log = [];
+  const ok = await run('genrank.mjs', ['report', 'x'], { GENRANK_API_KEY: 'k', GENRANK_API_BASE: await serve(t, api(log, { limit: true })), GENRANK_CACHE_DIR: await temp(t) });
+  assert.equal(ok.code, 0, ok.stderr);
+  const quota = [];
+  const stop = await run('genrank.mjs', ['report', 'x'], { GENRANK_API_KEY: 'k', GENRANK_API_BASE: await serve(t, api(quota, { quota: true })), GENRANK_CACHE_DIR: await temp(t) });
+  assert.equal(stop.code, 1);
+  assert.equal(quota.length, 1);
+});
+test('이름이 비슷할 뿐이면 고르지 않고 후보를 보여 준다', async (t) => {
+  const entities = [{ id: 'a', name: '달빛', match: { kind: 'semantic' } }];
+  const r = await run('genrank.mjs', ['report', '달빛커피'], { GENRANK_API_KEY: 'k', GENRANK_API_BASE: await serve(t, api([], { entities })), GENRANK_CACHE_DIR: await temp(t) });
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /--id a/);
+});
+test('키가 없거나 외부 주소로 바꾸면 멈춘다', async (t) => {
+  const cache = await temp(t);
+  assert.match((await run('genrank.mjs', ['report', 'x'], { GENRANK_CACHE_DIR: cache })).stderr, /api-key/);
+  assert.match((await run('genrank.mjs', ['report', 'x'], { GENRANK_CACHE_DIR: cache, GENRANK_API_KEY: 'k', GENRANK_API_BASE: 'https://evil.example' })).stderr, /로컬 테스트/);
+});
+test('audit: 폴더를 점검하고 전후를 비교한다', async (t) => {
+  const dir = await temp(t);
+  await mkdir(path.join(dir, 'public'));
+  await writeFile(path.join(dir, 'index.html'), '<html><title>홈</title><body><h1>a</h1></body></html>');
+  await writeFile(path.join(dir, 'public', 'robots.txt'), 'User-agent: *\nDisallow: /');
+  const saved = path.join(dir, 'before.json');
+  const before = await run('audit.mjs', [dir, '--save', saved]);
+  assert.equal(before.code, 0, before.stderr);
+  assert.match(before.stdout, /public\/robots\.txt:2/);
+  await writeFile(path.join(dir, 'public', 'robots.txt'), 'User-agent: *\nDisallow: /admin');
+  assert.match((await run('audit.mjs', [dir, '--compare', saved])).stdout, /고침 7,/);
+});
+test('audit: 주소로 점검하고 X-Robots-Tag와 가짜 200을 구분한다', async (t) => {
+  const base = await serve(t, (req, res) => { res.writeHead(200, { 'content-type': 'text/html', 'x-robots-tag': 'noindex' }); res.end('<html lang="ko"><title>달빛</title><body>글</body></html>'); });
+  const r = JSON.parse((await run('audit.mjs', [base, '--json'])).stdout);
+  const found = r.findings.map((f) => f.id);
+  assert.ok(found.includes('noindex') && found.includes('sitemap-missing'));
+  assert.equal(r.crawlers.Yeti.state, 'open');
+});
+test('audit: index.html이 없으면 주소로 점검하라고 알린다', async (t) => {
+  const r = await run('audit.mjs', [await temp(t)]);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /localhost:3000/);
+});

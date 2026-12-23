@@ -1,0 +1,10 @@
+{
+  "name": "genrank-fix",
+  "version": "0.1.0",
+  "description": "GenRank.com 데이터로 AI가 내 사이트를 어떻게 보는지 확인하고 코드를 고칩니다.",
+  "author": { "name": "Chunwol", "url": "https://github.com/Chunwol" },
+  "homepage": "https://chunwol.github.io/genrank-fix/",
+  "repository": "https://github.com/Chunwol/genrank-fix",
+  "license": "MIT",
+  "keywords": ["genrank", "geo", "aeo", "ai-search", "robots-txt", "json-ld"]
+}

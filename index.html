@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>genrank-fix | AI가 못 읽는 사이트를 고치는 스킬</title>
+<meta name="description" content="GenRank.com 데이터로 AI가 내 브랜드를 어떻게 답하는지 보고, 사이트 코드에서 AI가 읽지 못하는 부분을 찾아 고치는 에이전트 스킬입니다. 설치 없이 체험할 수 있습니다.">
+<link rel="canonical" href="https://chunwol.github.io/genrank-fix/">
+<meta property="og:title" content="genrank-fix | AI가 못 읽는 사이트를 고치는 스킬">
+<meta property="og:description" content="설치 없이 내 사이트의 robots.txt와 HTML을 넣고 바로 고쳐 보세요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chunwol.github.io/genrank-fix/">
+<meta property="og:image" content="https://chunwol.github.io/genrank-fix/demo/preview.png">
+<meta name="theme-color" content="#f1f5f2">
+<link rel="icon" href="demo/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="demo/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"genrank-fix","applicationCategory":"DeveloperApplication","operatingSystem":"Node.js 20+","url":"https://chunwol.github.io/genrank-fix/","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
+<script type="module" src="demo/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <strong>genrank-fix</strong>
+  <nav aria-label="바로 가기"><a href="#install">설치</a> <a href="https://github.com/Chunwol/genrank-fix">GitHub</a></nav>
+</header>
+
+<main>
+  <section class="intro">
+    <h1><span class="sr">사이트를 AI가 잘 읽게 고칩니다</span><span class="grid" aria-hidden="true" id="manuscript"></span></h1>
+    <p>AI가 내 브랜드를 어떻게 답하는지 GenRank.com에서 확인하고, 내 사이트 코드에서 AI가 읽지 못하는 부분을 찾아 고치는 에이전트 스킬입니다. 아래 가상의 빵집 사이트를 직접 고쳐 보세요.</p>
+  </section>
+
+  <section class="bench" aria-labelledby="bench-title">
+    <div class="bench-head">
+      <h2 id="bench-title">사이트 고쳐 보기</h2>
+      <p>내 사이트 코드를 붙여 넣어도 됩니다. 입력한 내용은 이 브라우저 밖으로 나가지 않습니다.</p>
+    </div>
+    <div class="source">
+      <label for="robots">robots.txt</label>
+      <textarea id="robots" rows="10" spellcheck="false" autocapitalize="off"></textarea>
+      <label for="html">첫 화면 HTML</label>
+      <textarea id="html" rows="17" spellcheck="false" autocapitalize="off"></textarea>
+      <label for="sitemap">sitemap.xml <span>없으면 비워 두세요</span></label>
+      <textarea id="sitemap" rows="4" spellcheck="false" autocapitalize="off"></textarea>
+      <fieldset>
+        <legend>고칠 때 쓸 사실</legend>
+        <p>스킬은 모르는 내용을 지어내지 않고 물어봅니다.</p>
+        <label for="brand">이름</label><input id="brand" autocomplete="off">
+        <label for="about">하는 일</label><input id="about" autocomplete="off">
+        <label for="url">사이트 주소</label><input id="url" type="url" autocomplete="off">
+      </fieldset>
+    </div>
+    <div class="result">
+      <div class="score">
+        <p id="summary" role="status"></p>
+        <div class="actions"><button id="fix-all" class="primary" type="button">모두 고치기</button><button id="reset" type="button">예시로 되돌리기</button></div>
+      </div>
+      <ul id="findings" class="findings"></ul>
+      <details id="fixed-box" hidden><summary id="fixed-title"></summary><ul id="fixed" class="findings done"></ul></details>
+      <h3>누가 첫 화면을 읽을 수 있나</h3>
+      <ul id="crawlers" class="crawlers"></ul>
+      <h3>크롤러가 가져가는 글</h3>
+      <blockquote id="reading"></blockquote>
+    </div>
+  </section>
+
+  <section class="answers" aria-labelledby="answers-title">
+    <h2 id="answers-title">고치기 전에 AI의 답부터 봅니다</h2>
+    <p>스킬은 GenRank.com API로 질문마다 어떤 AI가 브랜드를 몇 번 언급했는지 읽고, 무엇을 글로 정리할지 정합니다.</p>
+    <p id="data-note" class="note"></p>
+    <label id="pick-label" for="pick" hidden>브랜드</label><select id="pick" hidden></select>
+    <div class="table" tabindex="0" role="region" aria-labelledby="answers-title"><table id="answers"></table></div>
+    <p id="places"></p>
+  </section>
+
+  <section id="install" class="install" aria-labelledby="install-title">
+    <h2 id="install-title">내 프로젝트에 설치하기</h2>
+    <h3>Claude Code</h3>
+    <pre><code>/plugin marketplace add Chunwol/genrank-fix
+/plugin install genrank-fix@genrank-fix</code></pre>
+    <h3>Codex, Cursor 등 다른 에이전트</h3>
+    <pre><code>npx skills add Chunwol/genrank-fix</code></pre>
+    <p>설치한 뒤 사이트 프로젝트에서 이렇게 말하면 됩니다.</p>
+    <pre><code>AI 검색에서 우리 가게가 잘 읽히게 고쳐줘. 이름은 예시빵집이야.</code></pre>
+    <p>순위 조회에는 <a href="https://www.genrank.com/api-key">GenRank.com 무료 키</a>가 필요합니다. 사이트 점검과 수정은 키 없이 됩니다.</p>
+  </section>
+</main>
+
+<footer>
+  <p>이 스킬은 사이트가 읽히는 상태를 고칩니다. AI 추천 순위가 오른다고 보장하지 않습니다.</p>
+  <p>순위 데이터 출처: <a href="https://www.genrank.com/">GenRank.com</a>. GenRank.com이 만들거나 보증한 도구가 아닙니다.</p>
+</footer>
+<noscript><p>고쳐 보기는 자바스크립트가 켜져 있어야 동작합니다.</p></noscript>
+</body>
+</html>
