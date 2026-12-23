@@ -365,7 +365,7 @@ export function auditSite(site) {
           '이름, 주소, 공식 채널을 기계가 확실하게 읽을 방법이 없습니다.', '화면에 있는 사실만으로 Organization이나 LocalBusiness JSON-LD를 넣습니다.');
       }
       if (site.brand && !compact(`${read.title} ${read.text}`).includes(compact(site.brand))) {
-        add('brand-missing', 'high', path, null, `첫 화면의 글에 "${site.brand}"가 없습니다`,
+        add('brand-missing', 'high', path, null, `첫 화면의 글에 이름(${site.brand})이 없습니다`,
           '이름이 로고 이미지에만 있으면 글을 읽는 크롤러는 브랜드를 알 수 없습니다.', '제목과 본문에 브랜드 이름을 글자로 적습니다.');
       }
     }
