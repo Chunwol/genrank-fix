@@ -5,7 +5,7 @@
 // 채점: node exam.mjs grade <폴더 | 주소> [--json]      키도 AI도 필요 없다
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { collect, explain } from './audit.mjs';
+import { collect, explain, plain } from './audit.mjs';
 import { candidateSentences, gradeExam, mainCategory } from './core.mjs';
 import { call, findEntity } from './genrank.mjs';
 import { isMain } from './main.mjs';
@@ -60,7 +60,7 @@ export async function fetchQuestions({ brand, id, category, region, count = 5, l
 }
 
 export function toMarkdown(result) {
-  const cell = (t) => String(t).replace(/\|/g, '\\|').replace(/[<>]/g, (c) => (c === '<' ? '&lt;' : '&gt;'));
+  const cell = (t) => plain(t).replace(/[\\`*_{}[\]()#!|~]/g, '\\$&').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return [`## AI 질문 시험: ${result.right} / ${result.total}`, '',
     ...(result.passed ? ['사이트에 적어 둔 답이 모두 읽힙니다.'] : result.problems.map((p) => `- ${cell(p)}`)), '',
     '| 문제 | 채점 | 답 |', '|---|---|---|',
@@ -72,12 +72,12 @@ export function toMarkdown(result) {
 function print(result) {
   console.log(`점수 ${result.right} / ${result.total}\n`);
   for (const q of result.questions) {
-    console.log(`${q.no}. ${q.text}\n   ${MARK[q.state]}${q.quote ? `  "${q.quote}"` : ''}${q.reason ? `  ${q.reason}` : ''}`);
+    console.log(`${q.no}. ${plain(q.text)}\n   ${MARK[q.state]}${q.quote ? `  "${plain(q.quote)}"` : ''}${q.reason ? `  ${plain(q.reason)}` : ''}`);
   }
   console.log(`\n크롤러별 점수: ${result.students.map((s) => `${s.label} ${s.right}/${s.total}`).join(', ')}`);
   const blank = result.questions.filter((q) => q.state === 'blank').length;
   if (blank) console.log(`빈칸 ${blank}개: 사이트에 아직 답이 없는 질문입니다.`);
-  console.log(result.passed ? '\n통과: 적어 둔 답이 모두 읽힙니다.' : `\n실패\n${result.problems.map((p) => `- ${p}`).join('\n')}`);
+  console.log(result.passed ? '\n통과: 적어 둔 답이 모두 읽힙니다.' : `\n실패\n${result.problems.map((p) => `- ${plain(p)}`).join('\n')}`);
   console.log('\n질문 출처: GenRank.com');
 }
 
@@ -125,7 +125,7 @@ async function main() {
 
 if (isMain(import.meta.url)) {
   main().catch((error) => {
-    console.error(`시험 오류: ${explain(error)}`);
+    console.error(`시험 오류: ${plain(explain(error))}`);
     process.exitCode = 2;
   });
 }

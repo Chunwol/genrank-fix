@@ -205,3 +205,24 @@ test('exam: 문제를 만들고, 답을 지키고, 사라지면 실패로 끝난
   assert.equal(lost.code, 1);
   assert.match(lost.stdout, /사라졌습니다/);
 });
+test('exam: 시험 파일이 다른 서버 요청이나 Actions 명령을 만들지 못한다', async (t) => {
+  let hits = 0;
+  const inner = await serve(t, (req, res) => { hits += 1; res.end('secret'); });
+  const base = await serve(t, (req, res) => { res.setHeader('content-type', 'text/html'); res.end(shop); });
+  const dir = await temp(t);
+  const file = path.join(dir, 'exam.json');
+  const write = (pages) => writeFile(file, JSON.stringify({ version: 1, pages, questions: [{ slug: 'a', text: '카페\n::error::가짜\r![x](http://evil.example)', answer: { quote: '없는 문장입니다\n::add-mask::가짜' } }] }));
+  const host = new URL(inner).host;
+  for (const page of [`${inner}/x`, `//${host}/x`, `/\\${host}/x`, 3]) {
+    await write([page]);
+    assert.equal((await run('exam.mjs', ['grade', base, '--exam', file])).code, 2, String(page));
+  }
+  assert.equal(hits, 0);
+  await write(['/about']);
+  const summary = path.join(dir, 's.md');
+  const r = await run('exam.mjs', ['grade', base, '--exam', file], { GITHUB_STEP_SUMMARY: summary });
+  assert.equal(r.code, 1);
+  assert.doesNotMatch(r.stdout, /^\s*::/m);
+  const md = await readFile(summary, 'utf8');
+  assert.doesNotMatch(md, /^\s*::|!\[x\]\(/m);
+});

@@ -19,4 +19,11 @@ runs:
         SITE: ${{ inputs.site }}
         EXAM: ${{ inputs.exam }}
         SCRIPT: ${{ github.action_path }}/skills/genrank-fix/scripts/exam.mjs
-      run: node "$SCRIPT" grade "$SITE" --exam "$EXAM"
+      # 시험 파일과 사이트의 글이 GitHub Actions 명령으로 읽히지 않게 채점하는 동안 명령을 끈다.
+      run: |
+        token=$(node -p 'crypto.randomUUID()')
+        echo "::stop-commands::$token"
+        code=0
+        node "$SCRIPT" grade "$SITE" --exam "$EXAM" 2>&1 || code=$?
+        echo "::$token::"
+        exit "$code"

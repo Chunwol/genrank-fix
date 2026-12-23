@@ -108,3 +108,17 @@ test('시험: 답이 하나도 없으면 통과가 아니다', () => {
 test('최상위 분야 대신 구체적인 분야를 고른다', () => {
   assert.equal(mainCategory([{ key: 'services', level: 0, mentions_4w: 30 }, { key: 'cafes', level: 1, mentions_4w: 29 }, { key: 'x', level: 2, mentions_4w: 1 }]).key, 'cafes');
 });
+
+test('robots: *와 $를 순서대로 맞춘다', () => {
+  const at = (rule, path) => access(`User-agent: *\nDisallow: ${rule}`, 'Yeti', path);
+  for (const [rule, path, state] of [['/a*b*c', '/aXbYcZ', 'closed'], ['/a*b*c', '/acb', 'partial'], ['/a$', '/a', 'closed'], ['/a$', '/ab', 'partial'],
+    ['/a*a$', '/a', 'partial'], ['/a*a$', '/aba', 'closed'], ['/*$', '/x', 'closed'], ['*.php', '/a.php?x', 'closed'], ['/a.b', '/axb', 'partial']]) assert.equal(at(rule, path), state, `${rule} ${path}`);
+});
+test('일부러 만든 규칙과 깨진 HTML에도 멈추지 않는다', () => {
+  const started = performance.now();
+  access(`User-agent: *\nDisallow: /${'*a'.repeat(30)}*b`, 'Yeti', `/${'a'.repeat(2000)}`);
+  for (const piece of ['<', '<!--', '<script', '<script>', '<meta ', '<meta a="', '<meta>\n', '<title>', '<h1>', '<head>', '<noscript>', '<svg>', '<p ', '<<p>', '<div id=root ', '<div id=root>']) {
+    readHtml(`<html><body>${piece.repeat(200000 / piece.length)}<script></script>`);
+  }
+  assert.ok(performance.now() - started < 8000);
+});

@@ -1,6 +1,6 @@
 {
   "name": "genrank-fix",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "AI가 받는 질문에 내 사이트가 답하는지 GenRank.com 데이터로 채점하고 코드를 고칩니다.",
   "author": { "name": "Chunwol", "url": "https://github.com/Chunwol" },
   "homepage": "https://chunwol.github.io/genrank-fix/",

@@ -48,13 +48,20 @@ export function parseRobots(text) {
   return { groups, sitemaps };
 }
 
+// 정규식으로 바꾸면 *가 많은 규칙에서 끝나지 않을 수 있어 조각을 앞에서부터 찾는다.
 function ruleMatches(pattern, path) {
   const anchored = pattern.endsWith('$');
-  const body = (anchored ? pattern.slice(0, -1) : pattern)
-    .split('*')
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-    .join('.*');
-  return new RegExp(`^${body}${anchored ? '$' : ''}`).test(path);
+  const parts = (anchored ? pattern.slice(0, -1) : pattern).split('*');
+  if (anchored && parts.length === 1) return path === parts[0];
+  if (!path.startsWith(parts[0])) return false;
+  let at = parts[0].length;
+  const last = anchored ? parts.pop() : null;
+  for (const part of parts.slice(1)) {
+    const found = path.indexOf(part, at);
+    if (found < 0) return false;
+    at = found + part.length;
+  }
+  return last === null || (path.length - last.length >= at && path.endsWith(last));
 }
 
 /** RFC 9309: 이름이 맞는 그룹을 모두 합치고, 없으면 * 그룹을 쓴다. 가장 긴 규칙이 이긴다. */
@@ -95,16 +102,84 @@ function attributes(tag) {
 const blank = (s) => s.replace(/[^\n]/g, ' ');
 const lineAt = (text, index) => text.slice(0, index).split('\n').length;
 
+// 아래 함수는 닫히지 않은 태그가 아무리 많아도 글을 한 번만 훑는다.
+/** 마지막 > 뒤에 남은 <는 태그가 될 수 없다. 길이는 그대로 둔다. */
+function dropOpenTail(s) {
+  const end = s.lastIndexOf('>') + 1;
+  return s.slice(0, end) + s.slice(end).replace(/</g, ' ');
+}
+
+function* elements(html, names) {
+  const open = new RegExp(`<(${names})\\b[^>]*>`, 'gi');
+  const closers = new Map();
+  for (let m = open.exec(html); m; m = open.exec(html)) {
+    const name = m[1].toLowerCase();
+    if (!closers.has(name)) closers.set(name, new RegExp(`</${name}\\s*>`, 'gi'));
+    const close = closers.get(name);
+    if (!close) continue;
+    const from = open.lastIndex;
+    close.lastIndex = from;
+    const end = close.exec(html);
+    if (!end) { closers.set(name, null); continue; }
+    yield { tag: m[0], inner: html.slice(from, end.index), start: m.index, end: close.lastIndex };
+    open.lastIndex = close.lastIndex;
+  }
+}
+
+function replaceElements(html, names, to) {
+  let out = '';
+  let at = 0;
+  for (const e of elements(html, names)) {
+    out += html.slice(at, e.start) + to(html.slice(e.start, e.end));
+    at = e.end;
+  }
+  return dropOpenTail(out + html.slice(at));
+}
+
+function replaceBetween(html, open, close, to) {
+  let out = '';
+  let at = 0;
+  for (let start = html.indexOf(open); start >= 0; start = html.indexOf(open, at)) {
+    const end = html.indexOf(close, start + open.length);
+    if (end < 0) break;
+    out += html.slice(at, start) + to(html.slice(start, end + close.length));
+    at = end + close.length;
+  }
+  return out + html.slice(at);
+}
+
+/** 앞에서 뒤로만 물어보는 줄 번호. */
+function lineCounter(text) {
+  let at = 0;
+  let line = 1;
+  return (index) => {
+    for (let n = text.indexOf('\n', at); n >= 0 && n < index; n = text.indexOf('\n', at)) { line += 1; at = n + 1; }
+    return line;
+  };
+}
+
+const EMPTY_ROOT = /^(?:root|app|__next|__nuxt)\b/i;
+function hasEmptyRoot(body) {
+  const close = /\s*<\/div\s*>/iy;
+  for (const m of body.matchAll(/<div\b[^>]*>/gi)) {
+    if (!EMPTY_ROOT.test(attributes(m[0]).id ?? '')) continue;
+    close.lastIndex = m.index + m[0].length;
+    if (close.test(body)) return true;
+  }
+  return false;
+}
+
 /** 자바스크립트를 실행하지 않는 크롤러가 HTML에서 얻는 것. */
 export function readHtml(html) {
   const source = String(html ?? '');
-  const live = source.replace(/<!--[\s\S]*?-->/g, blank);
+  const live = dropOpenTail(replaceBetween(source, '<!--', '-->', blank));
+  const liveLine = lineCounter(live);
   const jsonLd = [];
   let scripts = 0;
-  for (const m of live.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script\s*>/gi)) {
-    const type = (attributes(m[1]).type ?? '').toLowerCase();
+  for (const e of elements(live, 'script')) {
+    const type = (attributes(e.tag).type ?? '').toLowerCase();
     if (type === 'application/ld+json') {
-      const entry = { line: lineAt(live, m.index), types: [], error: null };
+      const entry = { line: liveLine(e.start), types: [], error: null };
       try {
         const collect = (node) => {
           if (Array.isArray(node)) return node.forEach(collect);
@@ -112,39 +187,38 @@ export function readHtml(html) {
           if (node['@type']) entry.types.push(...[node['@type']].flat());
           if (node['@graph']) collect(node['@graph']);
         };
-        collect(JSON.parse(m[2]));
+        collect(JSON.parse(e.inner));
       } catch (error) {
         entry.error = error.message;
       }
       jsonLd.push(entry);
     } else scripts += 1;
   }
-  const markup = live.replace(/<(script|style|template|svg)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, blank);
-  const metas = [...markup.matchAll(/<meta\b[^>]*>/gi)].map((m) => ({ ...attributes(m[0]), line: lineAt(markup, m.index) }));
+  const markup = replaceElements(live, 'script|style|template|svg', blank);
+  const markupLine = lineCounter(markup);
+  const metas = [...markup.matchAll(/<meta\b[^>]*>/gi)].map((m) => ({ ...attributes(m[0]), line: markupLine(m.index) }));
   const links = [...markup.matchAll(/<link\b[^>]*>/gi)].map((m) => attributes(m[0]));
   const htmlTag = markup.match(/<html\b[^>]*>/i);
-  const title = markup.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i);
-  const text = (s) => decode(s.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
-  const body = markup
-    .replace(/<head\b[^>]*>[\s\S]*?<\/head\s*>/i, ' ')
-    .replace(/<title\b[^>]*>[\s\S]*?<\/title\s*>/gi, ' ')
-    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript\s*>/gi, ' ');
+  const [title] = elements(markup, 'title');
+  const text = (s) => decode(replaceBetween(s, '<', '>', () => ' ')).replace(/\s+/g, ' ').trim();
+  const [head] = elements(markup, 'head');
+  const body = replaceElements(head ? `${markup.slice(0, head.start)} ${markup.slice(head.end)}` : markup, 'title|noscript', () => ' ');
   const blocks = body
     .replace(/<\/?(?:p|div|li|ul|ol|h[1-6]|br|tr|td|th|dt|dd|section|article|header|footer|main|nav|aside|figure|blockquote|table|form|button)\b[^>]*>/gi, '\u0000')
     .split('\u0000').map(text).flatMap((b) => b.split(/(?<=[.!?。])\s+/)).filter((b) => b.length > 1);
   return {
     sentences: [...new Set(blocks)],
     lang: htmlTag ? attributes(htmlTag[0]).lang ?? '' : '',
-    title: title ? text(title[1]) : '',
-    titleLine: title ? lineAt(markup, title.index) : 1,
+    title: title ? text(title.inner) : '',
+    titleLine: title ? lineAt(markup, title.start) : 1,
     description: metas.find((m) => m.name?.toLowerCase() === 'description')?.content?.trim() ?? '',
     robotsMeta: metas.filter((m) => ['robots', 'googlebot'].includes(m.name?.toLowerCase())),
     canonical: links.find((l) => (l.rel ?? '').toLowerCase().split(/\s+/).includes('canonical'))?.href ?? '',
-    headings: [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/gi)].map((m) => text(m[1])).filter(Boolean),
+    headings: [...elements(body, 'h1')].map((e) => text(e.inner)).filter(Boolean),
     jsonLd,
     scripts,
     text: text(body),
-    emptyApp: /<div\b[^>]*\bid\s*=\s*["']?(?:root|app|__next|__nuxt)\b[^>]*>\s*<\/div\s*>/i.test(body),
+    emptyApp: hasEmptyRoot(body),
   };
 }
 

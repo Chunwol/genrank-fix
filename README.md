@@ -29,7 +29,7 @@
 에이전트에게 "genrank-fix로 시험지 만들어줘"라고 하면 `genrank.exam.json`이 생깁니다. 저장소에 넣고 빌드 다음에 추가합니다. API 키는 필요 없습니다.
 
 ```yaml
-- uses: Chunwol/genrank-fix@v0.3.0
+- uses: Chunwol/genrank-fix@v0.3.1
   with:
     site: dist        # 빌드된 HTML 폴더 또는 http://localhost:3000
 ```

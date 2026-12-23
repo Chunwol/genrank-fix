@@ -106,7 +106,7 @@ node <skill>/scripts/exam.mjs grade <같은 대상>
 저장소가 GitHub에 있으면 사용자에게 물어보고 빌드 다음 단계에 채점을 넣는다. 채점은 키와 AI를 쓰지 않는다.
 
 ```yaml
-- uses: Chunwol/genrank-fix@v0.3.0
+- uses: Chunwol/genrank-fix@v0.3.1
   with:
     site: dist
 ```

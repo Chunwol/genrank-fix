@@ -19,6 +19,9 @@ const STATE = { open: '열림', partial: '열림(일부 경로 제외)', closed:
 
 const exists = async (file) => { try { return (await stat(file)).isFile(); } catch { return false; } };
 
+/** 사이트나 시험 파일에서 온 글을 한 줄로 만든다. 줄이 바뀌면 GitHub Actions가 명령으로 읽을 수 있다. */
+export const plain = (t) => String(t).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ');
+
 async function readFolder(folder) {
   let root = null;
   for (const sub of ROOTS) if (await exists(path.join(folder, sub, 'index.html'))) { root = path.join(folder, sub); break; }
@@ -109,6 +112,10 @@ async function get(start, { sameOrigin = false } = {}) {
 
 async function readUrl(address, extra) {
   const base = new URL(address);
+  // 시험 파일은 남이 PR로 바꿀 수 있다. 거기 적힌 페이지로 다른 서버에 요청하지 않는다.
+  for (const p of extra) {
+    if (typeof p !== 'string' || !URL.canParse(p, base) || new URL(p, base).origin !== base.origin) throw new Error(`페이지는 ${base.origin} 안의 경로로 적으세요: ${plain(p)}`);
+  }
   const paths = [...new Set([base.pathname + base.search, ...extra])];
   const robots = await get(new URL('/robots.txt', base));
   const robotsOk = robots.status === 200 && !/html/i.test(robots.type);
