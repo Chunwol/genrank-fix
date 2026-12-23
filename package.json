@@ -1,6 +1,6 @@
 {
   "name": "genrank-fix",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "AI가 받는 질문에 내 사이트가 답하는지 GenRank.com 데이터로 채점하고 코드를 고치는 에이전트 스킬",
   "type": "module",

@@ -1,4 +1,4 @@
-import { SEARCH_BOTS, TRAINING_BOTS, countFindings, gradeExam, readHtml } from '../skills/genrank-fix/scripts/core.mjs';
+import { SEARCH_BOTS, TRAINING_BOTS, candidateSentences, countFindings, gradeExam, readHtml } from '../skills/genrank-fix/scripts/core.mjs';
 import { fix, inspect } from './fixes.js';
 
 const SAMPLE = {
@@ -48,6 +48,8 @@ const SAMPLE_ANSWERS = [
 let exams = [];
 let answers = new Map();
 let done = [];
+let mine = false;
+let guessed = new Set();
 const openHelp = new Set();
 let notes = new Map();
 
@@ -92,6 +94,16 @@ const examNow = () => {
 };
 const useSampleAnswers = () => { answers = new Map(exams.flatMap((e) => (e.label === '펜션' ? e.questions : [])).map((q) => [q.slug, SAMPLE_ANSWERS.find(([re]) => re.test(q.text))?.[1] ?? null])); };
 
+/** 내 사이트를 넣었을 때 질문의 말이 들어 있는 문장을 답 후보로 고른다. 맞는지는 사람이 정한다. */
+function suggest() {
+  for (const q of exams[$('trade').value || 0].questions) {
+    if (answers.has(q.slug)) continue;
+    const [quote] = candidateSentences(q.text, [$('html').value], 1);
+    answers.set(q.slug, quote ? { quote } : null);
+    if (quote) guessed.add(q.slug);
+  }
+}
+
 function drawExam() {
   if (!exams.length) return;
   const exam = examNow();
@@ -107,6 +119,7 @@ function drawExam() {
     list.forEach((text) => select.append(el('option', { value: `=${text}`, textContent: text })));
     select.value = q.quote ? `=${q.quote}` : q.state;
     select.addEventListener('change', () => {
+      guessed.delete(slug);
       answers.set(slug, select.value === 'skip' ? { skip: '해당 없음' } : select.value === 'blank' ? null : { quote: select.value.slice(1) });
       drawExam();
       $(`answer-${i}`).focus();
@@ -115,7 +128,7 @@ function drawExam() {
       el('h4', { textContent: q.text }),
       el('p', { textContent: `지금 AI가 많이 답하는 이름: ${named.map((n) => `${n.name} (${n.trials}번 중 ${n.mentions}번)`).join(', ') || '없음'}` }),
       el('label', { htmlFor: select.id, textContent: '우리 사이트의 답' }), select,
-      el('p', { className: 'state', textContent: NOTE[q.state] }));
+      el('p', { className: 'state', textContent: guessed.has(slug) && q.state === 'right' ? '질문의 말이 들어 있어 고른 문장입니다. 답이 맞는지 확인하세요.' : NOTE[q.state] }));
   }));
   $('students').replaceChildren(...result.students.map((s) => el('li', { className: s.right < s.total || !s.total ? 'closed' : 'open' }, el('span', { textContent: s.label }), el('b', { textContent: `${s.right} / ${s.total}` }))));
   $('verdict').className = `verdict ${result.passed ? 'pass' : 'fail'}`;
@@ -190,12 +203,28 @@ for (const pre of document.querySelectorAll('.install pre')) {
 FIELDS.forEach((id) => $(id).addEventListener('input', () => { notes = new Map(); render(); }));
 $('fix-all').addEventListener('click', () => { repairAll(); if ($('fix-all').disabled) $('reset').focus(); });
 $('exam-fix').addEventListener('click', () => { repairAll(); if ($('exam-fix').disabled) $('exam-reset').focus(); });
-const reset = () => { done = []; notes = new Map(); $('fixed-box').open = false; if (exams.length) { $('trade').value = 0; useSampleAnswers(); } write(SAMPLE); render(); };
+const showMine = (open) => { $('mine').hidden = !open; $('mine-open').setAttribute('aria-expanded', open); $(open ? 'mine-html' : 'mine-open').focus(); };
+const setMine = (on) => { mine = on; guessed = new Set(); answers = new Map(); $('bench-info').textContent = on ? '붙여 넣은 내 사이트입니다. 고치기 단추는 이 화면의 코드만 바꿉니다. 마음에 들면 복사해 가세요.' : '가상의 펜션 사이트입니다. 여기서 코드를 고치면 위 시험도 바로 다시 채점합니다.'; };
+$('mine-open').addEventListener('click', () => showMine($('mine').hidden));
+$('mine-close').addEventListener('click', () => showMine(false));
+$('mine').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!exams.length) return;
+  setMine(true);
+  done = [];
+  notes = new Map();
+  write({ robots: $('mine-robots').value, html: $('mine-html').value, sitemap: '', brand: '', about: '', url: '' });
+  suggest();
+  showMine(false);
+  render();
+  $('questions').scrollIntoView({ block: 'center' });
+});
+const reset = () => { setMine(false); done = []; notes = new Map(); $('fixed-box').open = false; if (exams.length) { $('trade').value = 0; useSampleAnswers(); } write(SAMPLE); render(); };
 $('reset').addEventListener('click', reset);
 $('exam-reset').addEventListener('click', reset);
 $('redesign').addEventListener('click', () => { redesign(); $('exam-reset').focus(); });
 $('save-exam').addEventListener('click', saveExam);
-$('trade').addEventListener('change', drawExam);
+$('trade').addEventListener('change', () => { if (mine) suggest(); drawExam(); });
 write(SAMPLE);
 render();
 fetch('demo/exams.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((data) => {

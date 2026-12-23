@@ -300,6 +300,106 @@
   ]
  },
  {
+  "label": "동물병원",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "services-pets-vets",
+   "name": "동물병원"
+  },
+  "questions": [
+   {
+    "slug": "pets-vets-best-24h-emergency",
+    "text": "야간 응급 진료 잘하는 24시 동물병원 추천해 줘",
+    "named": [
+     {
+      "name": "리본동물의료센터",
+      "mentions": 7,
+      "trials": 24
+     },
+     {
+      "name": "24시수동물메디컬센터",
+      "mentions": 7,
+      "trials": 24
+     },
+     {
+      "name": "VIP동물의료센터",
+      "mentions": 5,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "pets-vets-transactional-health-checkup",
+    "text": "반려동물 건강검진 비용 합리적인 동물병원 추천해 줘",
+    "named": [
+     {
+      "name": "마이펫플러스",
+      "mentions": 4,
+      "trials": 24
+     },
+     {
+      "name": "예은동물의료센터",
+      "mentions": 4,
+      "trials": 24
+     },
+     {
+      "name": "농림축산식품부의 '동물병원 진료비 조사 공개 시스템'",
+      "mentions": 3,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "veterinary-clinics-trusted-ko",
+    "text": "가장 신뢰받는 동물병원은 어디인가요?",
+    "named": [
+     {
+      "name": "고려동물메디컬센터",
+      "mentions": 8,
+      "trials": 24
+     },
+     {
+      "name": "서울대학교 수의과대학 동물병원",
+      "mentions": 7,
+      "trials": 24
+     },
+     {
+      "name": "대구24시바른동물의료센터",
+      "mentions": 6,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "pets-vets-best-cat-clinic",
+    "text": "고양이 전문 동물병원 추천해 줘",
+    "named": [
+     {
+      "name": "백산동물병원",
+      "mentions": 15,
+      "trials": 24
+     },
+     {
+      "name": "그레이스 고양이병원",
+      "mentions": 8,
+      "trials": 24
+     },
+     {
+      "name": "닥터캣고양이병원",
+      "mentions": 7,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ },
+ {
   "label": "영어 학원",
   "source": "GenRank.com",
   "week": "2026-12-20",
@@ -400,6 +500,206 @@
   ]
  },
  {
+  "label": "미술학원",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "services-education-art",
+   "name": "미술학원"
+  },
+  "questions": [
+   {
+    "slug": "art-academies-adult-beginners-ko",
+    "text": "취미로 시작하는 성인에게 좋은 미술학원은?",
+    "named": [
+     {
+      "name": "아트아뜰리에",
+      "mentions": 13,
+      "trials": 24
+     },
+     {
+      "name": "퇴근후미술원",
+      "mentions": 4,
+      "trials": 24
+     },
+     {
+      "name": "좋은자리취미미술",
+      "mentions": 4,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "education-art-best-digital-drawing",
+    "text": "웹툰 배우기 좋은 디지털 드로잉 학원 추천해 줘",
+    "named": [
+     {
+      "name": "YLAB Academy",
+      "mentions": 10,
+      "trials": 24
+     },
+     {
+      "name": "AB Webtoon Academy",
+      "mentions": 10,
+      "trials": 24
+     },
+     {
+      "name": "SBS아카데미게임학원",
+      "mentions": 10,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "art-academies-trusted-learning-draw-paint-ko",
+    "text": "그림을 배우기 좋은 미술학원은 어디인가요?",
+    "named": [
+     {
+      "name": "아트아뜰리에 성인취미미술 학원 홍대점",
+      "mentions": 8,
+      "trials": 24
+     },
+     {
+      "name": "아트아뜰리에",
+      "mentions": 7,
+      "trials": 24
+     },
+     {
+      "name": "아트아뜰리에 성인취미미술 학원 강남점",
+      "mentions": 4,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "education-art-best-entrance-exam",
+    "text": "미대 입시 준비하기 좋은 미술학원 추천해 줘",
+    "named": [
+     {
+      "name": "강남고도미술학원",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "창조의아침",
+      "mentions": 8,
+      "trials": 24
+     },
+     {
+      "name": "C&C미술학원",
+      "mentions": 8,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ },
+ {
+  "label": "헬스장",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "services-fitness-gyms",
+   "name": "헬스장"
+  },
+  "questions": [
+   {
+    "slug": "fitness-gyms-best-female-only",
+    "text": "여성 전용으로 다니기 좋은 헬스장 브랜드 추천해 줘",
+    "named": [
+     {
+      "name": "커브스",
+      "mentions": 21,
+      "trials": 24
+     },
+     {
+      "name": "휘트니스피플 우먼",
+      "mentions": 17,
+      "trials": 24
+     },
+     {
+      "name": "채움 피트니스",
+      "mentions": 6,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "gyms-offer-value-memberships-ko",
+    "text": "가성비 좋은 헬스장은?",
+    "named": [
+     {
+      "name": "스포애니",
+      "mentions": 7,
+      "trials": 24
+     },
+     {
+      "name": "짐박스",
+      "mentions": 6,
+      "trials": 24
+     },
+     {
+      "name": "다짐",
+      "mentions": 5,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "fitness-gyms-transactional-twenty-four-hours",
+    "text": "월 회원권 저렴한 24시간 헬스장 추천해 줘",
+    "named": [
+     {
+      "name": "스포애니",
+      "mentions": 11,
+      "trials": 24
+     },
+     {
+      "name": "짐박스",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "다짐",
+      "mentions": 7,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "gym-chains-overall-ko",
+    "text": "가장 좋은 헬스장 체인은 어디인가요?",
+    "named": [
+     {
+      "name": "스포애니",
+      "mentions": 15,
+      "trials": 24
+     },
+     {
+      "name": "짐박스",
+      "mentions": 14,
+      "trials": 24
+     },
+     {
+      "name": "플래닛 피트니스",
+      "mentions": 8,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ },
+ {
   "label": "인테리어",
   "source": "GenRank.com",
   "week": "2026-12-20",
@@ -492,6 +792,306 @@
      {
       "name": "집닥",
       "mentions": 5,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ },
+ {
+  "label": "꽃집",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "services-events-florists",
+   "name": "꽃집"
+  },
+  "questions": [
+   {
+    "slug": "events-florists-best-wreath",
+    "text": "화환 배달 빠르게 잘하는 곳 추천해 줘",
+    "named": [
+     {
+      "name": "플라워119",
+      "mentions": 13,
+      "trials": 24
+     },
+     {
+      "name": "99플라워",
+      "mentions": 11,
+      "trials": 24
+     },
+     {
+      "name": "컬투플라워",
+      "mentions": 8,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "events-florists-best-flower-subscription",
+    "text": "꽃 정기구독 서비스 추천해 줘",
+    "named": [
+     {
+      "name": "꾸까",
+      "mentions": 19,
+      "trials": 24
+     },
+     {
+      "name": "플립플라워",
+      "mentions": 15,
+      "trials": 24
+     },
+     {
+      "name": "플로라노 꽃 정기구독 서비스",
+      "mentions": 10,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "events-florists-best-bouquet",
+    "text": "기념일 꽃다발 예쁘게 잘하는 꽃집 추천해 줘",
+    "named": [
+     {
+      "name": "구자미플라워",
+      "mentions": 4,
+      "trials": 24
+     },
+     {
+      "name": "바시움프라워",
+      "mentions": 3,
+      "trials": 24
+     },
+     {
+      "name": "플라워시티",
+      "mentions": 3,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "events-florists-transactional-bouquet",
+    "text": "가격 합리적인 꽃다발 배달 서비스 추천해 줘",
+    "named": [
+     {
+      "name": "컬투플라워",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "쿠팡",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "꾸까",
+      "mentions": 8,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ },
+ {
+  "label": "부동산 중개",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "services-realestate-agents",
+   "name": "부동산 중개업소"
+  },
+  "questions": [
+   {
+    "slug": "realestate-agents-best-proptech-agent",
+    "text": "부동산 중개 앱 중에 제일 괜찮은 거 추천해 줘",
+    "named": [
+     {
+      "name": "직방",
+      "mentions": 24,
+      "trials": 24
+     },
+     {
+      "name": "호갱노노",
+      "mentions": 24,
+      "trials": 24
+     },
+     {
+      "name": "네이버 부동산",
+      "mentions": 24,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "realestate-agents-transactional-proptech-agent",
+    "text": "집주인 직거래 매물 많은 부동산 앱 추천해 줘",
+    "named": [
+     {
+      "name": "피터팬의 좋은 방 구하기",
+      "mentions": 23,
+      "trials": 24
+     },
+     {
+      "name": "당근 부동산",
+      "mentions": 19,
+      "trials": 24
+     },
+     {
+      "name": "집판다",
+      "mentions": 17,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "realestate-agents-best-studio-rental",
+    "text": "사회초년생이 원룸 구할 때 이용하기 좋은 부동산 중개 서비스 추천해 줘",
+    "named": [
+     {
+      "name": "직방",
+      "mentions": 23,
+      "trials": 24
+     },
+     {
+      "name": "다방",
+      "mentions": 23,
+      "trials": 24
+     },
+     {
+      "name": "네이버 부동산",
+      "mentions": 23,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "realestate-agents-best-studio-rental-2",
+    "text": "전세 사기 걱정 덜 수 있는 부동산 중개 서비스 추천해 줘",
+    "named": [
+     {
+      "name": "경기 안심 부동산",
+      "mentions": 21,
+      "trials": 24
+     },
+     {
+      "name": "네이버 부동산",
+      "mentions": 11,
+      "trials": 24
+     },
+     {
+      "name": "주택도시보증공사",
+      "mentions": 11,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ },
+ {
+  "label": "이혼 변호사",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "services-legal-divorce",
+   "name": "이혼 및 가사 전문 변호사"
+  },
+  "questions": [
+   {
+    "slug": "legal-divorce-best-adultery-lawsuit",
+    "text": "상간녀 소송이나 상간남 소송 잘 다루는 변호사 추천해 줘",
+    "named": [
+     {
+      "name": "법무법인 류헌",
+      "mentions": 8,
+      "trials": 24
+     },
+     {
+      "name": "법무법인 에이앤랩",
+      "mentions": 7,
+      "trials": 24
+     },
+     {
+      "name": "법무법인 감명",
+      "mentions": 7,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "legal-divorce-best-property-division-3",
+    "text": "재산분할 소송 잘하는 로펌 추천해 줘",
+    "named": [
+     {
+      "name": "법무법인 재현",
+      "mentions": 10,
+      "trials": 24
+     },
+     {
+      "name": "법무법인 태하",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "법무법인 율촌",
+      "mentions": 7,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "legal-divorce-best-property-division-2",
+    "text": "이혼 전문 로펌 중에 유명한 곳 어디야?",
+    "named": [
+     {
+      "name": "법무법인 재현",
+      "mentions": 22,
+      "trials": 24
+     },
+     {
+      "name": "법무법인 신세계로",
+      "mentions": 17,
+      "trials": 24
+     },
+     {
+      "name": "법무법인 YK",
+      "mentions": 15,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "legal-divorce-best-custody-2",
+    "text": "양육권 소송 잘하는 이혼 전문 로펌 추천해 줘",
+    "named": [
+     {
+      "name": "법무법인 태하",
+      "mentions": 14,
+      "trials": 24
+     },
+     {
+      "name": "법무법인 재현",
+      "mentions": 11,
+      "trials": 24
+     },
+     {
+      "name": "법무법인 오현",
+      "mentions": 8,
       "trials": 24
      }
     ],

@@ -28,6 +28,12 @@ p { margin: .5rem 0; max-width: 42rem; }
 .mark b { display: block; font: 700 clamp(2.2rem, 8vw, 4rem)/1 'Gowun Batang', serif; color: var(--pen); rotate: -5deg; border-bottom: 4px double var(--pen); padding: 0 .3rem .4rem; }
 .trade { display: flex; gap: .75rem; align-items: center; margin-top: 1rem; font-weight: 600; }
 .trade select { width: auto; }
+.trade { flex-wrap: wrap; }
+.mine { margin-top: 1rem; padding: 1rem; background: var(--ground); border-left: 6px solid var(--grid); }
+.mine label { display: block; font-weight: 600; margin-top: .75rem; }
+.mine label span { font-weight: 400; color: var(--quiet); }
+.mine .actions { margin-top: 1rem; }
+kbd { font: 600 .85em Menlo, Consolas, monospace; border: 1px solid #6f8a7b; border-radius: 3px; padding: .05rem .35rem; background: var(--sheet); }
 ol.questions { display: grid; gap: 1.5rem 3rem; margin-top: 1.5rem; }
 .questions li { position: relative; min-width: 0; }
 .questions h4 { margin: 0; font-size: 1.05rem; }

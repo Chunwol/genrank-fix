@@ -6,6 +6,8 @@
 
 **[설치 없이 체험하기](https://chunwol.github.io/genrank-fix/)**
 
+업종을 고르고 "내 사이트로 시험 보기"에 첫 화면 소스를 붙여 넣으면 내 사이트도 바로 채점합니다. 업종 11개의 실제 질문이 들어 있고, 붙여 넣은 코드는 브라우저 밖으로 나가지 않습니다.
+
 ![체험 페이지 화면](demo/preview.png)
 
 ## 이런 식입니다
@@ -29,7 +31,7 @@
 에이전트에게 "genrank-fix로 시험지 만들어줘"라고 하면 `genrank.exam.json`이 생깁니다. 저장소에 넣고 빌드 다음에 추가합니다. API 키는 필요 없습니다.
 
 ```yaml
-- uses: Chunwol/genrank-fix@v0.3.1
+- uses: Chunwol/genrank-fix@v0.4.0
   with:
     site: dist        # 빌드된 HTML 폴더 또는 http://localhost:3000
 ```
@@ -111,6 +113,8 @@ AI 검색용으로 사이트를 점검하는 스킬은 이미 많습니다. [geo
 ```bash
 npm test
 ```
+
+`node tools/exams.mjs`는 체험 페이지의 문제를 GenRank.com API로 새로 받습니다.
 
 체험 페이지와 스킬은 같은 점검 코드([core.mjs](skills/genrank-fix/scripts/core.mjs))를 씁니다.
 

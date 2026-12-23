@@ -40,7 +40,15 @@
       </div>
       <p class="mark" role="status"><span class="sr">점수 </span><b id="mark"></b></p>
     </div>
-    <div class="trade"><label for="trade">업종</label><select id="trade"></select></div>
+    <div class="trade"><label for="trade">업종</label><select id="trade"></select><button id="mine-open" type="button" aria-expanded="false" aria-controls="mine">내 사이트로 시험 보기</button></div>
+    <form id="mine" class="mine" hidden>
+      <p>내 사이트 첫 화면을 브라우저에서 열고 <kbd>Ctrl</kbd>+<kbd>U</kbd>(맥은 <kbd>⌥</kbd>+<kbd>⌘</kbd>+<kbd>U</kbd>)를 누르면 소스가 나옵니다. 모두 복사해 붙여 넣으세요. 이 브라우저 밖으로 나가지 않습니다.</p>
+      <label for="mine-html">첫 화면 소스</label>
+      <textarea id="mine-html" rows="7" required spellcheck="false" autocapitalize="off" placeholder="&lt;!doctype html&gt;"></textarea>
+      <label for="mine-robots">robots.txt <span>주소 뒤에 /robots.txt를 붙이면 나옵니다. 없으면 비워 두세요</span></label>
+      <textarea id="mine-robots" rows="3" spellcheck="false" autocapitalize="off"></textarea>
+      <div class="actions"><button class="primary" type="submit">채점하기</button><button id="mine-close" type="button">닫기</button></div>
+    </form>
     <ol id="questions" class="questions"></ol>
     <h3>AI 검색별 점수</h3>
     <ul id="students" class="crawlers"></ul>
@@ -56,7 +64,7 @@
   <section class="bench" aria-labelledby="bench-title">
     <div class="bench-head">
       <h2 id="bench-title">답안지는 사이트 코드입니다</h2>
-      <p>가상의 펜션 사이트입니다. 내 사이트 코드로 바꾸면 위 시험도 바로 다시 채점합니다. 입력한 내용은 이 브라우저 밖으로 나가지 않습니다.</p>
+      <p id="bench-info">가상의 펜션 사이트입니다. 여기서 코드를 고치면 위 시험도 바로 다시 채점합니다.</p>
     </div>
     <div class="source">
       <label for="robots">robots.txt</label>
@@ -129,7 +137,7 @@
       <li>
         <h3>배포 전마다 시험을 봅니다</h3>
         <p>에이전트가 만든 시험지 파일(genrank.exam.json)을 저장소에 넣고, GitHub Actions에 두 줄을 더합니다. 채점에는 API 키가 필요 없습니다.</p>
-        <pre><code>- uses: Chunwol/genrank-fix@v0.3.1
+        <pre><code>- uses: Chunwol/genrank-fix@v0.4.0
   with: { site: dist }</code></pre>
       </li>
     </ol>
