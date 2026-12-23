@@ -1,4 +1,4 @@
-import { SEARCH_BOTS, TRAINING_BOTS, countFindings, matchQuestions } from '../skills/genrank-fix/scripts/core.mjs';
+import { SEARCH_BOTS, TRAINING_BOTS, countFindings, gradeExam, readHtml } from '../skills/genrank-fix/scripts/core.mjs';
 import { fix, inspect } from './fixes.js';
 
 const SAMPLE = {
@@ -23,24 +23,31 @@ Disallow: /
 </head>
 <body>
   <img src="/logo.png">
-  <h1>매일 아침 굽는 우리밀 빵</h1>
-  <p>새벽 다섯 시에 반죽을 시작해 아침 일곱 시에 문을 엽니다.</p>
-  <p>단팥빵과 식빵은 우리밀로 만들고, 선물 상자는 하루 전에 주문을 받습니다.</p>
+  <h1>숲속 마당이 있는 독채 펜션</h1>
+  <p>강아지와 함께 묵을 수 있고, 10kg 이하 두 마리까지 받습니다.</p>
+  <p>객실마다 온수 수영장이 따로 있어 둘이서만 쓸 수 있습니다.</p>
   <script src="/app.js"></script>
 </body>
 </html>
 `,
   sitemap: '',
-  brand: '예시빵집',
-  about: '우리밀 빵을 매일 아침 굽는 동네 빵집',
-  url: 'https://bakery.example/',
+  brand: '예시펜션',
+  about: '숲속 마당이 있는 독채 펜션',
+  url: 'https://pension.example/',
 };
 const FIELDS = Object.keys(SAMPLE);
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
 const STATE = { open: '열림', partial: '열림', closed: '막힘' };
+// 예시 펜션이 적어 둔 답. 호텔 질문은 하지 않는 일이라 "해당 없음"으로 둔다.
+const SAMPLE_ANSWERS = [
+  [/애견/, { quote: '강아지와 함께 묵을 수 있고, 10kg 이하 두 마리까지 받습니다.' }],
+  [/풀빌라/, { quote: '객실마다 온수 수영장이 따로 있어 둘이서만 쓸 수 있습니다.' }],
+  [/호캉스|비즈니스/, { skip: '호텔이 아님' }],
+];
+let exams = [];
+let answers = new Map();
 let done = [];
-let drawAnswers = () => {};
 const openHelp = new Set();
 let notes = new Map();
 
@@ -75,7 +82,62 @@ function render() {
   }));
   const [page] = result.pages;
   $('reading').textContent = [page.title, page.text].filter(Boolean).join('. ') || '가져갈 글이 없습니다.';
-  drawAnswers();
+  drawExam();
+}
+
+const siteNow = () => ({ robots: { found: Boolean($('robots').value.trim()), text: $('robots').value }, pages: [{ path: 'index.html', route: '/', html: $('html').value }] });
+const examNow = () => {
+  const { label, ...exam } = exams[$('trade').value || 0];
+  return { version: 1, ...exam, from: { category: label }, pages: [], absent: [], questions: exam.questions.map((q) => ({ ...q, answer: answers.get(q.slug) ?? null })) };
+};
+const useSampleAnswers = () => { answers = new Map(exams.flatMap((e) => (e.label === '펜션' ? e.questions : [])).map((q) => [q.slug, SAMPLE_ANSWERS.find(([re]) => re.test(q.text))?.[1] ?? null])); };
+
+function drawExam() {
+  if (!exams.length) return;
+  const exam = examNow();
+  const result = gradeExam(exam, siteNow());
+  const sentences = readHtml($('html').value).sentences.filter((s) => s.replace(/\s/g, '').length >= 8);
+  const NOTE = { right: '사이트에서 읽힙니다.', lost: '이 문장이 사이트에서 사라졌습니다.', hidden: '문장은 있지만 noindex 때문에 검색에서 빠집니다.', blank: '아직 답이 없습니다.', skip: '채점에서 뺍니다.', short: '답이 너무 짧습니다.' };
+  $('exam-info').textContent = `${exam.category.name}. ${exam.week} 주에 AI 6곳이 답한 결과입니다. 출처: GenRank.com`;
+  $('mark').textContent = `${result.right} / ${result.total}`;
+  $('questions').replaceChildren(...result.questions.map((q, i) => {
+    const { slug, named } = exam.questions[i];
+    const select = el('select', { id: `answer-${i}` }, el('option', { value: 'blank', textContent: '답 없음' }), el('option', { value: 'skip', textContent: '우리와 상관없는 질문' }));
+    const list = q.quote && !sentences.includes(q.quote) ? [q.quote, ...sentences] : sentences;
+    list.forEach((text) => select.append(el('option', { value: `=${text}`, textContent: text })));
+    select.value = q.quote ? `=${q.quote}` : q.state;
+    select.addEventListener('change', () => {
+      answers.set(slug, select.value === 'skip' ? { skip: '해당 없음' } : select.value === 'blank' ? null : { quote: select.value.slice(1) });
+      drawExam();
+      $(`answer-${i}`).focus();
+    });
+    return el('li', { className: q.state },
+      el('h4', { textContent: q.text }),
+      el('p', { textContent: `지금 AI가 많이 답하는 이름: ${named.map((n) => `${n.name} (${n.trials}번 중 ${n.mentions}번)`).join(', ') || '없음'}` }),
+      el('label', { htmlFor: select.id, textContent: '우리 사이트의 답' }), select,
+      el('p', { className: 'state', textContent: NOTE[q.state] }));
+  }));
+  $('students').replaceChildren(...result.students.map((s) => el('li', { className: s.right < s.total || !s.total ? 'closed' : 'open' }, el('span', { textContent: s.label }), el('b', { textContent: `${s.right} / ${s.total}` }))));
+  $('verdict').className = `verdict ${result.passed ? 'pass' : 'fail'}`;
+  $('verdict').replaceChildren(el('strong', { textContent: result.passed ? '배포 전 검사 통과' : '배포 전 검사 실패' }),
+    result.passed ? el('p', { textContent: '적어 둔 답이 모두 읽힙니다.' }) : el('ul', {}, ...result.problems.map((p) => el('li', { textContent: p }))));
+  $('redesign').disabled = !result.questions.some((q) => q.quote && $('html').value.includes(q.quote));
+  const state = read();
+  $('exam-fix').disabled = !inspect(state).findings.some((f) => f.severity !== 'info' && fix(state, f).state);
+}
+
+function redesign() {
+  let html = $('html').value;
+  for (const { answer } of examNow().questions) if (answer?.quote) html = html.replace(answer.quote, () => '<img src="/banner.jpg">');
+  $('html').value = html;
+  notes = new Map();
+  render();
+}
+
+function saveExam() {
+  const link = el('a', { href: URL.createObjectURL(new Blob([`${JSON.stringify(examNow(), null, 2)}\n`], { type: 'application/json' })), download: 'genrank.exam.json' });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 function repair(findings) {
@@ -104,37 +166,11 @@ function repairAll() {
   notes = failed;
   render();
   $('fixed-box').open = true;
-  if ($('fix-all').disabled) $('reset').focus();
 }
 
-function showAnswers({ sample, reports }) {
-  const draw = (r) => {
-    const names = [...new Set(r.questions.flatMap((q) => q.models.map((m) => m.name)))];
-    const rank = r.ranks[0];
-    const head = el('tr', {}, el('th', { textContent: 'AI에게 한 질문', scope: 'col' }), ...names.map((n) => el('th', { textContent: n, scope: 'col' })), el('th', { textContent: '내 첫 화면에 없는 말', scope: 'col' }));
-    const words = matchQuestions(r.questions, [$('html').value]);
-    $('answers').replaceChildren(
-      el('caption', { textContent: `${r.entity.name}${rank ? `: ${rank.name} ${rank.total}개 중 ${rank.rank}위` : ''}. 칸은 "언급된 횟수 / 측정한 횟수"입니다.${sample ? '' : ' 출처: GenRank.com'}` }),
-      el('thead', {}, head),
-      el('tbody', {}, ...r.questions.map((q, i) => el('tr', {}, el('th', { textContent: q.text, scope: 'row' }), ...names.map((n) => {
-        const m = q.models.find((x) => x.name === n);
-        return el('td', { textContent: m ? `${m.mentions} / ${m.trials}` : '측정 안 함', className: m && !m.mentions ? 'zero' : '' });
-      }), el('td', { textContent: words[i].missing.join(', ') || '없음', className: words[i].missing.length ? 'zero' : 'ok' })))));
-    $('places').textContent = r.citedElsewhere.length ? `같은 업종의 답에 인용됐지만 이 브랜드의 주요 출처에는 없는 곳: ${r.citedElsewhere.slice(0, 5).map((d) => `${d.domain} (${d.responses}개 답변)`).join(', ')}` : '';
-  };
-  $('data-note').textContent = sample ? '아래 숫자는 화면을 설명하려고 만든 가상 데이터입니다. 실제 순위가 아닙니다.' : `GenRank.com에서 ${reports[0].generatedAt?.slice(0, 10) ?? ''} 기준으로 받아 둔 실제 데이터입니다.`;
-  if (reports.length > 1) {
-    $('pick').replaceChildren(...reports.map((r, i) => el('option', { value: i, textContent: r.entity.name })));
-    $('pick').hidden = $('pick-label').hidden = false;
-    $('pick').addEventListener('change', () => drawAnswers());
-  }
-  drawAnswers = () => draw(reports[$('pick').value || 0]);
-  drawAnswers();
-}
-
-// 원고지 제목: "못"을 지우고 "잘"로 고쳐 쓴 교정지. 9칸씩 두 줄이다.
+// 원고지 제목. 9칸씩 두 줄이다.
 const cells = (text, className = '') => [...text].map((c) => el('span', { textContent: c, className }));
-$('manuscript').append(...cells('AI가 '), ...cells('못', 'struck'), ...cells('잘', 'added'), ...cells(' 읽'), ...cells('게고칩니다.    '));
+$('manuscript').append(...cells('AI가 받는 질문우리 사이트 '), ...cells('몇점', 'added'));
 
 for (const pre of document.querySelectorAll('.install pre')) {
   const button = el('button', { type: 'button', textContent: '복사' });
@@ -152,9 +188,19 @@ for (const pre of document.querySelectorAll('.install pre')) {
 }
 
 FIELDS.forEach((id) => $(id).addEventListener('input', () => { notes = new Map(); render(); }));
-$('fix-all').addEventListener('click', repairAll);
-$('reset').addEventListener('click', () => { done = []; notes = new Map(); $('fixed-box').open = false; write(SAMPLE); render(); });
+$('fix-all').addEventListener('click', () => { repairAll(); if ($('fix-all').disabled) $('reset').focus(); });
+$('exam-fix').addEventListener('click', () => { repairAll(); if ($('exam-fix').disabled) $('exam-reset').focus(); });
+const reset = () => { done = []; notes = new Map(); $('fixed-box').open = false; if (exams.length) { $('trade').value = 0; useSampleAnswers(); } write(SAMPLE); render(); };
+$('reset').addEventListener('click', reset);
+$('exam-reset').addEventListener('click', reset);
+$('redesign').addEventListener('click', () => { redesign(); $('exam-reset').focus(); });
+$('save-exam').addEventListener('click', saveExam);
+$('trade').addEventListener('change', drawExam);
 write(SAMPLE);
 render();
-fetch('demo/snapshot.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(showAnswers)
-  .catch(() => { $('data-note').textContent = '예시 데이터를 불러오지 못했습니다. 페이지를 새로 고치세요.'; });
+fetch('demo/exams.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((data) => {
+  exams = data;
+  $('trade').replaceChildren(...exams.map((e, i) => el('option', { value: i, textContent: e.label })));
+  useSampleAnswers();
+  drawExam();
+}).catch(() => { $('exam-info').textContent = '시험 문제를 불러오지 못했습니다. 페이지를 새로 고치세요.'; });

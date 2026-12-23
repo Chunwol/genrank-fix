@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>genrank-fix | AI가 못 읽는 사이트를 고치는 스킬</title>
-<meta name="description" content="GenRank.com 데이터로 AI가 내 브랜드를 어떻게 답하는지 보고, 사이트 코드에서 AI가 읽지 못하는 부분을 찾아 고치는 에이전트 스킬입니다. 설치 없이 체험할 수 있습니다.">
+<title>genrank-fix | AI가 받는 질문으로 보는 우리 사이트 시험</title>
+<meta name="description" content="GenRank.com이 AI에게 묻는 질문을 시험 문제로, 우리 사이트의 문장을 답으로 채점합니다. 답이 사라지면 배포 전에 알려 주는 에이전트 스킬 genrank-fix를 설치 없이 체험할 수 있습니다.">
 <link rel="canonical" href="https://chunwol.github.io/genrank-fix/">
-<meta property="og:title" content="genrank-fix | AI가 못 읽는 사이트를 고치는 스킬">
-<meta property="og:description" content="설치 없이 내 사이트의 robots.txt와 HTML을 넣고 바로 고쳐 보세요.">
+<meta property="og:title" content="genrank-fix | AI가 받는 질문으로 보는 우리 사이트 시험">
+<meta property="og:description" content="AI가 받는 질문의 답이 우리 사이트에 있나요? 설치 없이 채점해 보세요.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://chunwol.github.io/genrank-fix/">
 <meta property="og:image" content="https://chunwol.github.io/genrank-fix/demo/preview.png">
@@ -28,14 +28,35 @@
 
 <main>
   <section class="intro">
-    <h1><span class="sr">사이트를 AI가 잘 읽게 고칩니다</span><span class="grid" aria-hidden="true" id="manuscript"></span></h1>
-    <p>AI가 내 브랜드를 어떻게 답하는지 GenRank.com에서 확인하고, 내 사이트 코드에서 AI가 읽지 못하는 부분을 찾아 고치는 에이전트 스킬입니다. 아래 가상의 빵집 사이트를 직접 고쳐 보세요.</p>
+    <h1><span class="sr">AI가 받는 질문, 우리 사이트는 몇 점</span><span class="grid" aria-hidden="true" id="manuscript"></span></h1>
+    <p>GenRank.com은 매주 AI 6곳에 같은 질문을 합니다. genrank-fix는 그 질문을 시험 문제로 내고, 우리 사이트의 문장을 답으로 채점합니다. 답이 사라지거나 AI 검색이 못 읽게 되면 배포하기 전에 알려 줍니다.</p>
+  </section>
+
+  <section class="exam" aria-labelledby="exam-title">
+    <div class="exam-head">
+      <div>
+        <h2 id="exam-title">AI 질문 시험지</h2>
+        <p id="exam-info"></p>
+      </div>
+      <p class="mark" role="status"><span class="sr">점수 </span><b id="mark"></b></p>
+    </div>
+    <div class="trade"><label for="trade">업종</label><select id="trade"></select></div>
+    <ol id="questions" class="questions"></ol>
+    <h3>AI 검색별 점수</h3>
+    <ul id="students" class="crawlers"></ul>
+    <div id="verdict" class="verdict"></div>
+    <div class="actions">
+      <button id="exam-fix" class="primary" type="button">읽히게 고치기</button>
+      <button id="redesign" type="button">글을 배너 이미지로 바꾸기</button>
+      <button id="exam-reset" type="button">예시로 되돌리기</button>
+      <button id="save-exam" type="button">시험지 파일 받기</button>
+    </div>
   </section>
 
   <section class="bench" aria-labelledby="bench-title">
     <div class="bench-head">
-      <h2 id="bench-title">사이트 고쳐 보기</h2>
-      <p>내 사이트 코드를 붙여 넣어도 됩니다. 입력한 내용은 이 브라우저 밖으로 나가지 않습니다.</p>
+      <h2 id="bench-title">답안지는 사이트 코드입니다</h2>
+      <p>가상의 펜션 사이트입니다. 내 사이트 코드로 바꾸면 위 시험도 바로 다시 채점합니다. 입력한 내용은 이 브라우저 밖으로 나가지 않습니다.</p>
     </div>
     <div class="source">
       <label for="robots">robots.txt</label>
@@ -64,15 +85,6 @@
       <h3>크롤러가 가져가는 글</h3>
       <blockquote id="reading"></blockquote>
     </div>
-  </section>
-
-  <section class="answers" aria-labelledby="answers-title">
-    <h2 id="answers-title">AI가 받는 질문과 내 사이트를 대조합니다</h2>
-    <p>스킬은 GenRank.com에서 사람들이 AI에게 하는 질문과 AI별 언급 횟수를 읽고, 그 질문의 말이 내 사이트에 있는지 대조합니다. 맨 오른쪽 칸은 위에 입력한 HTML로 계산하므로 본문을 고치면 바로 바뀝니다.</p>
-    <p id="data-note" class="note"></p>
-    <label id="pick-label" for="pick" hidden>브랜드</label><select id="pick" hidden></select>
-    <div class="table" tabindex="0" role="region" aria-labelledby="answers-title"><table id="answers"></table></div>
-    <p id="places"></p>
   </section>
 
   <section class="where" aria-labelledby="where-title">
@@ -109,9 +121,16 @@
       </li>
       <li>
         <h3>사이트 프로젝트에서 말합니다</h3>
-        <pre><code>genrank-fix로 우리 사이트 고쳐줘. 이름은 예시빵집이야.</code></pre>
+        <pre><code>genrank-fix로 우리 사이트 고쳐줘. 이름은 예시펜션이야.</code></pre>
+        <pre><code>genrank-fix로 우리 사이트 시험지 만들어줘. 업종은 펜션이야.</code></pre>
         <p>파일을 바꾸지 않고 방법만 보려면 이렇게 말합니다.</p>
-        <pre><code>genrank-fix로 점검하고 고치는 법만 알려줘. 이름은 예시빵집이야.</code></pre>
+        <pre><code>genrank-fix로 점검하고 고치는 법만 알려줘. 이름은 예시펜션이야.</code></pre>
+      </li>
+      <li>
+        <h3>배포 전마다 시험을 봅니다</h3>
+        <p>에이전트가 만든 시험지 파일(genrank.exam.json)을 저장소에 넣고, GitHub Actions에 두 줄을 더합니다. 채점에는 API 키가 필요 없습니다.</p>
+        <pre><code>- uses: Chunwol/genrank-fix@v0.3.0
+  with: { site: dist }</code></pre>
       </li>
     </ol>
   </section>

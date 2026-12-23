@@ -129,7 +129,11 @@ export function readHtml(html) {
     .replace(/<head\b[^>]*>[\s\S]*?<\/head\s*>/i, ' ')
     .replace(/<title\b[^>]*>[\s\S]*?<\/title\s*>/gi, ' ')
     .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript\s*>/gi, ' ');
+  const blocks = body
+    .replace(/<\/?(?:p|div|li|ul|ol|h[1-6]|br|tr|td|th|dt|dd|section|article|header|footer|main|nav|aside|figure|blockquote|table|form|button)\b[^>]*>/gi, '\u0000')
+    .split('\u0000').map(text).flatMap((b) => b.split(/(?<=[.!?。])\s+/)).filter((b) => b.length > 1);
   return {
+    sentences: [...new Set(blocks)],
     lang: htmlTag ? attributes(htmlTag[0]).lang ?? '' : '',
     title: title ? text(title[1]) : '',
     titleLine: title ? lineAt(markup, title.index) : 1,
@@ -300,6 +304,73 @@ export function auditSite(site) {
   };
 }
 
+/** 시험 답으로 쓸 만한 문장을 질문과 겹치는 낱말이 많은 순서로 고른다. 최종 판단은 사람이나 에이전트가 한다. */
+export function candidateSentences(question, htmls, limit = 3) {
+  const words = questionWords(question).map(compact);
+  return [...new Set(htmls.flatMap((html) => readHtml(html).sentences))]
+    .filter((s) => compact(s).length >= MIN_QUOTE)
+    .map((s) => ({ s, hits: words.filter((w) => compact(s).includes(w)).length }))
+    .filter((c) => c.hits > 0).sort((a, b) => b.hits - a.hits).slice(0, limit).map((c) => c.s);
+}
+
+const MIN_QUOTE = 8;
+
+/**
+ * GenRank.com의 질문을 시험 문제로, 사이트의 문장을 답으로 채점한다.
+ * 답이 맞는지는 문제를 만들 때 정하고, 채점은 그 문장이 크롤러가 읽는 글에 남아 있는지만 본다.
+ * 그래서 AI를 부르지 않고도 언제나 같은 결과가 나온다.
+ *
+ * @param exam { questions: [{ slug, text, answer: { quote } | { skip } | null }], absent?: [크롤러 이름] }
+ * @param site { robots, pages: [{ path, route, html }] }
+ */
+export function gradeExam(exam, site) {
+  const robots = parseRobots(site.robots?.found ? site.robots.text : '');
+  const pages = site.pages.map((p) => {
+    const read = readHtml(p.html);
+    const hidden = read.robotsMeta.some((m) => /\b(noindex|none)\b/i.test(m.content ?? ''));
+    return { path: p.path, route: p.route ?? '/', hidden, text: compact(`${read.title} ${read.text}`) };
+  });
+  const questions = exam.questions.map((q, i) => {
+    const base = { no: i + 1, slug: q.slug, text: q.text, quote: q.answer?.quote ?? null, page: null };
+    if (q.answer?.skip) return { ...base, state: 'skip', reason: q.answer.skip };
+    if (!q.answer?.quote) return { ...base, state: 'blank' };
+    const quote = compact(q.answer.quote);
+    if (quote.length < MIN_QUOTE) return { ...base, state: 'short' };
+    const found = pages.filter((p) => p.text.includes(quote));
+    if (!found.length) return { ...base, state: 'lost' };
+    const open = found.filter((p) => !p.hidden);
+    return { ...base, state: open.length ? 'right' : 'hidden', page: (open[0] ?? found[0]).path, routes: (open.length ? open : found).map((p) => p.route) };
+  });
+  const counted = questions.filter((q) => q.state !== 'skip');
+  const absent = new Set((exam.absent ?? []).map((t) => t.toLowerCase()));
+  const students = SEARCH_BOTS.map((bot) => {
+    const canRead = (q) => !site.robots?.unreadable && q.routes.some((r) => crawlerAccess(robots, bot.token, r).state !== 'closed');
+    return {
+      ...bot,
+      right: counted.filter((q) => q.state === 'right' && canRead(q)).length,
+      // noindex와 겹쳐도 차단은 따로 알려야 하나를 고친 뒤에 또 실패하지 않는다.
+      blocked: counted.filter((q) => q.routes && !canRead(q)).length,
+      total: counted.length,
+      excused: absent.has(bot.token.toLowerCase()),
+    };
+  });
+  const right = counted.filter((q) => q.state === 'right').length;
+  const problems = [
+    ...(questions.some((q) => q.quote) ? [] : ['아직 적은 답이 없습니다. 답을 하나 이상 적어야 채점할 수 있습니다.']),
+    ...questions.filter((q) => q.state === 'lost').map((q) => `${q.no}번 답이 사이트에서 사라졌습니다: "${q.quote}"`),
+    ...questions.filter((q) => q.state === 'hidden').map((q) => `${q.no}번 답이 있는 페이지에 noindex가 붙었습니다: ${q.page}`),
+    ...questions.filter((q) => q.state === 'short').map((q) => `${q.no}번 답이 너무 짧습니다. ${MIN_QUOTE}자 이상인 문장을 적으세요.`),
+    ...students.filter((s) => !s.excused && s.blocked).map((s) => `${s.label}(${s.token}) 크롤러가 robots.txt에 막혀 답 ${s.blocked}개를 읽지 못합니다.`),
+  ];
+  return { right, total: counted.length, questions, students, problems, passed: problems.length === 0 };
+}
+
+/** 가장 많이 언급된 분야의 절반 이상 언급된 것 가운데 가장 구체적인 분야. "서비스" 같은 최상위 분야를 피한다. */
+export function mainCategory(categories) {
+  const most = Math.max(0, ...categories.map((c) => c.mentions_4w));
+  return categories.filter((c) => c.mentions_4w >= most / 2).sort((a, b) => b.level - a.level || b.mentions_4w - a.mentions_4w)[0] ?? null;
+}
+
 export function countFindings(result) {
   const count = { high: 0, medium: 0, low: 0, info: 0 };
   for (const f of result.findings) count[f.severity] += 1;
@@ -320,11 +391,12 @@ export function compareAudits(before, after) {
 export function summarizeGenRank({ overview, models, questions, citations }) {
   const names = new Map((models?.models ?? []).map((m) => [m.model_id, m.name]));
   const label = (id) => names.get(id) ?? id;
+  const current = (m) => !names.size || names.has(m.model_id);
   const own = overview.entity.site?.host ?? hostOf(overview.entity.website);
   const asked = (overview.questions ?? []).map((q) => ({
     slug: q.slug,
     text: q.text,
-    models: (q.models ?? []).map((m) => ({ name: label(m.model_id), mentions: m.mentions, trials: m.trials, cited: m.cited ?? null })),
+    models: (q.models ?? []).filter(current).map((m) => ({ name: label(m.model_id), mentions: m.mentions, trials: m.trials, cited: m.cited ?? null })),
   }));
   const seen = new Set(asked.map((q) => q.slug));
   const usedDomains = new Set((overview.sources ?? []).map((s) => s.domain));
@@ -338,11 +410,19 @@ export function summarizeGenRank({ overview, models, questions, citations }) {
     otherQuestions: (questions?.questions ?? []).filter((q) => q.status === 'active' && !seen.has(q.slug)).map((q) => ({ slug: q.slug, text: q.text })),
     peers: (overview.co_mentions ?? []).slice(0, 8).map((p) => ({ name: p.name, answers: p.answers })),
     citedWithBrand: (overview.sources ?? []).slice(0, 10).map((s) => ({ domain: s.domain, type: s.type, answers: s.answers, own: s.domain === own })),
-    citedElsewhere: (citations?.domains ?? []).filter((d) => !usedDomains.has(d.domain) && d.domain !== own).slice(0, 10)
-      .map((d) => ({ domain: d.domain, type: d.type, responses: d.responses, urls: (d.urls ?? []).slice(0, 2).map((u) => ({ url: u.url, title: u.title })) })),
+    citedElsewhere: (citations?.domains ?? []).filter((d) => !usedDomains.has(d.domain) && d.domain !== own && d.domain !== 'genrank.com').slice(0, 10)
+      .map((d) => ({ domain: d.domain, type: d.type, responses: d.responses, urls: (d.urls ?? []).slice(0, 2).map((u) => ({ url: shortUrl(u.url), title: u.title })) })),
     site: overview.entity.site ?? null,
     partial: overview.partial ?? [],
   };
+}
+
+function shortUrl(value) {
+  try {
+    const url = new URL(value);
+    for (const [k, v] of [...url.searchParams]) if (v.length > 60) url.searchParams.delete(k);
+    return url.href;
+  } catch { return value; }
 }
 
 function hostOf(url) {

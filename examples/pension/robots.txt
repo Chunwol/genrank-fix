@@ -1,0 +1,13 @@
+User-agent: *
+Disallow: /admin
+
+# 예전에 "AI 봇 차단" 글을 보고 붙여 넣음
+User-agent: OAI-SearchBot
+User-agent: PerplexityBot
+User-agent: Claude-SearchBot
+Disallow: /admin
+
+User-agent: GPTBot
+Disallow: /
+
+Sitemap: https://pension.example/sitemap.xml

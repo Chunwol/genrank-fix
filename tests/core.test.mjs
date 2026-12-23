@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRobots, crawlerAccess, readHtml, auditSite, compareAudits, matchQuestions, questionWords, surfacesWithCrawlers } from '../skills/genrank-fix/scripts/core.mjs';
+import { parseRobots, crawlerAccess, readHtml, auditSite, compareAudits, gradeExam, mainCategory, matchQuestions, questionWords, surfacesWithCrawlers } from '../skills/genrank-fix/scripts/core.mjs';
 
 const access = (text, bot, path) => crawlerAccess(parseRobots(text), bot, path).state;
 const good = `<!doctype html><html lang="ko"><head><title>달빛커피 | 성수동 로스터리</title><meta name="description" content="성수동 로스터리">
@@ -79,4 +79,32 @@ test('AI 이름을 그 회사의 검색 크롤러와 잇는다', () => {
 test('자동으로 고칠 문제에는 모두 고치는 법과 예시가 있다', () => {
   const r = auditSite({ robots: { found: true, text: 'User-agent: *\nDisallow: /' }, sitemap: false, brand: 'x', pages: [{ path: 'i', isHome: true, html: '<meta name=robots content="noindex,nosnippet"><script src=a></script><script type="application/ld+json">{</script>' }] });
   for (const f of r.findings.filter((x) => x.severity !== 'info')) assert.ok(f.how && f.example, f.id);
+});
+
+const A = '강아지 두 마리까지 함께 묵을 수 있습니다.';
+const site = (html, robots = '') => ({ robots: { found: true, text: robots }, pages: [{ path: 'index.html', route: '/', html }] });
+const exam = (...answers) => ({ questions: answers.map((answer, i) => ({ slug: `q${i}`, text: 'x', answer })) });
+test('시험: 답이 읽히면 맞고, 띄어쓰기나 태그가 바뀌어도 맞다', () => {
+  const r = gradeExam(exam({ quote: A }, { skip: '안 함' }, null), site('<body><p>강아지 <b>두마리</b>까지 함께 묵을 수 있습니다.</p></body>'));
+  assert.deepEqual([r.right, r.total, r.passed], [1, 2, true]);
+  assert.deepEqual(r.questions.map((q) => q.state), ['right', 'skip', 'blank']);
+});
+test('시험: 답을 이미지로 바꾸거나 스크립트에만 두면 틀린다', () => {
+  for (const html of [`<img alt="${A}">`, `<script>"${A}"</script>`]) assert.equal(gradeExam(exam({ quote: A }), site(html)).questions[0].state, 'lost');
+});
+test('시험: noindex와 크롤러 차단을 구분하고, 허용한 차단은 실패로 보지 않는다', () => {
+  assert.equal(gradeExam(exam({ quote: A }), site(`<meta name="robots" content="noindex"><p>${A}</p>`)).questions[0].state, 'hidden');
+  const blocked = site(`<p>${A}</p>`, 'User-agent: PerplexityBot\nDisallow: /');
+  const r = gradeExam(exam({ quote: A }), blocked);
+  assert.equal(r.passed, false);
+  assert.equal(r.students.find((s) => s.token === 'PerplexityBot').right, 0);
+  const both = gradeExam(exam({ quote: A }), site(`<meta name="robots" content="noindex"><p>${A}</p>`, 'User-agent: PerplexityBot\nDisallow: /'));
+  assert.equal(both.problems.length, 2);
+  assert.equal(gradeExam({ ...exam({ quote: A }), absent: ['PerplexityBot'] }, blocked).passed, true);
+});
+test('시험: 답이 하나도 없으면 통과가 아니다', () => {
+  assert.equal(gradeExam(exam(null, { skip: 'x' }), site('<p>글</p>')).passed, false);
+});
+test('최상위 분야 대신 구체적인 분야를 고른다', () => {
+  assert.equal(mainCategory([{ key: 'services', level: 0, mentions_4w: 30 }, { key: 'cafes', level: 1, mentions_4w: 29 }, { key: 'x', level: 2, mentions_4w: 1 }]).key, 'cafes');
 });

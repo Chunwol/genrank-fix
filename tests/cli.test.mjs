@@ -173,3 +173,35 @@ test('connect: 입력한 키를 화면에 찍지 않고 저장한다', async (t)
   assert.equal(log[0].auth, 'Bearer grk_secret');
   assert.equal(await readFile(env.GENRANK_KEY_FILE, 'utf8'), 'grk_secret');
 });
+
+test('exam: 문제를 만들고, 답을 지키고, 사라지면 실패로 끝난다', async (t) => {
+  const dir = await temp(t);
+  const file = path.join(dir, 'exam.json');
+  const page = path.join(dir, 'index.html');
+  await writeFile(page, shop);
+  const base = await serve(t, (req, res) => {
+    const { pathname } = new URL(req.url, 'http://x');
+    const body = pathname === '/categories' ? { categories: [{ key: 'cafe', name_ko: '카페' }] }
+      : pathname === '/categories/cafe/questions' ? { questions: [{ slug: 'q1', text: '원두 볶는 카페 추천', status: 'active' }, { slug: 'old', text: 'x', status: 'retired' }] }
+        : { week_start: '2026-12-20', models: [{ model_id: 'm' }], entities: [{ id: 'a', name: '별빛' }], cells_4w: { cells: [{ model_id: 'm', entity_id: 'a', mentions: 3, trials: 4 }, { model_id: 'gone', entity_id: 'a', mentions: 9, trials: 9 }] } };
+    res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(body));
+  });
+  const env = { GENRANK_API_KEY: 'k', GENRANK_API_BASE: base, GENRANK_CACHE_DIR: path.join(dir, 'c'), GITHUB_STEP_SUMMARY: '' };
+  const made = await run('exam.mjs', ['new', dir, '--category', '카페', '--exam', file], env);
+  assert.equal(made.code, 0, made.stderr);
+  assert.match(made.stdout, /별빛 3\/4/);
+  assert.match(made.stdout, /원두를 매일 볶습니다/);
+  assert.equal((await run('exam.mjs', ['grade', dir, '--exam', file])).code, 1);
+  const saved = JSON.parse(await readFile(file, 'utf8'));
+  saved.questions[0].answer = { quote: '원두를 매일 볶습니다.' };
+  await writeFile(file, JSON.stringify(saved));
+  assert.equal((await run('exam.mjs', ['update', dir, '--exam', file], env)).code, 0);
+  assert.equal(JSON.parse(await readFile(file, 'utf8')).questions[0].answer.quote, '원두를 매일 볶습니다.');
+  const summary = path.join(dir, 'summary.md');
+  assert.equal((await run('exam.mjs', ['grade', dir, '--exam', file], { GITHUB_STEP_SUMMARY: summary })).code, 0);
+  assert.match(await readFile(summary, 'utf8'), /1 \/ 1/);
+  await writeFile(page, shop.replace('원두를 매일 볶습니다.', '<img src=a.jpg>'));
+  const lost = await run('exam.mjs', ['grade', dir, '--exam', file]);
+  assert.equal(lost.code, 1);
+  assert.match(lost.stdout, /사라졌습니다/);
+});

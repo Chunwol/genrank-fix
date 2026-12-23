@@ -35,7 +35,7 @@ async function readFolder(folder) {
   const ordered = [home, ...files.filter((f) => f !== home)];
   const show = (file) => path.relative(folder, file).split(path.sep).join('/');
   const pages = [];
-  for (const file of ordered.slice(0, MAX_PAGES)) pages.push({ path: show(file), html: await readFile(file, 'utf8'), isHome: file === home });
+  for (const file of ordered.slice(0, MAX_PAGES)) pages.push({ path: show(file), route: `/${path.relative(root, file).split(path.sep).join('/').replace(/(^|\/)index\.html?$/i, '$1')}`, html: await readFile(file, 'utf8'), isHome: file === home });
   // 빌드 전 폴더를 볼 때는 public/에 둔 파일도 배포 루트에 놓인다.
   const find = async (name) => {
     for (const dir of new Set([root, path.join(folder, 'public'), path.join(folder, 'static')])) if (await exists(path.join(dir, name))) return path.join(dir, name);
@@ -123,7 +123,7 @@ async function readUrl(address, extra) {
     if (page.status !== 200) throw new Error(`${p}: HTTP ${page.status}. 이 페이지는 점검할 수 없습니다.`);
     // 응답 헤더로 건 noindex도 meta와 같은 뜻이다.
     const header = page.robotsTag ? `<meta name="robots" content="${page.robotsTag.replace(/"/g, '')}">` : '';
-    pages.push({ path: p, html: page.text + header, isHome: p === paths[0] });
+    pages.push({ path: p, route: p, html: page.text + header, isHome: p === paths[0] });
   }
   return {
     robots: { found: robotsOk, text: robotsOk ? robots.text : '', unreadable: robots.status >= 500 || robots.status === 429 },

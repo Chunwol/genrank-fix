@@ -15,3 +15,21 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+  exam:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          site: examples/pension
+          exam: examples/pension/genrank.exam.json
+      - name: 답을 이미지로 바꾸면 실패하는지 확인
+        run: sed -i 's#강아지와 함께[^<]*#<img src="/banner.jpg">#' examples/pension/index.html
+      - id: broken
+        uses: ./
+        continue-on-error: true
+        with:
+          site: examples/pension
+          exam: examples/pension/genrank.exam.json
+      - if: steps.broken.outcome != 'failure'
+        run: exit 1

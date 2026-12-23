@@ -1,0 +1,22 @@
+name: GenRank exam
+description: AI가 실제로 받는 질문의 답이 사이트에 남아 있는지 PR마다 채점합니다. API 키가 필요 없습니다.
+author: Chunwol
+branding:
+  icon: check-circle
+  color: red
+inputs:
+  site:
+    description: 빌드된 HTML 폴더 또는 실행 중인 주소
+    required: true
+  exam:
+    description: 시험 파일
+    default: genrank.exam.json
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SITE: ${{ inputs.site }}
+        EXAM: ${{ inputs.exam }}
+        SCRIPT: ${{ github.action_path }}/skills/genrank-fix/scripts/exam.mjs
+      run: node "$SCRIPT" grade "$SITE" --exam "$EXAM"

@@ -7,7 +7,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { summarizeGenRank } from './core.mjs';
+import { mainCategory, summarizeGenRank } from './core.mjs';
 import { isMain } from './main.mjs';
 
 const OFFICIAL = 'https://www.genrank.com/api/v2';
@@ -76,8 +76,7 @@ export const notFound = (candidates) => (candidates.length
 
 export async function report(id, language) {
   const overview = await call(`/entities/${encodeURIComponent(id)}/overview`, { language });
-  // 가장 자주 언급된 카테고리를 본다. 순위만 보면 한 번 언급된 좁은 카테고리가 앞설 수 있다.
-  const main = [...(overview.categories ?? [])].sort((a, b) => b.mentions_4w - a.mentions_4w || b.level - a.level)[0];
+  const main = mainCategory(overview.categories ?? []);
   const models = await call('/models', { language }, { optional: true });
   const questions = main ? await call(`/categories/${encodeURIComponent(main.key)}/questions`, { language, limit: '30' }, { optional: true }) : null;
   const citations = main ? await call(`/categories/${encodeURIComponent(main.key)}/citations`, { language, limit: '20', urls: '2' }, { optional: true }) : null;

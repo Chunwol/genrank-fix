@@ -1,6 +1,6 @@
 ---
 name: genrank-fix
-description: Use when someone wants AI assistants or AI search (ChatGPT, Claude, Gemini, Perplexity, Google AI Overviews, 네이버) to find, read or cite their website or brand, asks why AI does not recommend it, mentions GenRank.com, GEO, AEO or AI visibility, or wants robots.txt, JSON-LD, meta tags or crawler access checked in a site's code. 한국어 요청 예 - "AI가 우리 가게를 추천 안 해", "AI 검색에 나오게 해줘", "젠랭크로 우리 브랜드 확인해줘", "크롤러가 막혀 있는지 봐줘".
+description: Use when someone wants AI assistants or AI search (ChatGPT, Claude, Gemini, Perplexity, Google AI Overviews, 네이버) to find, read or cite their website or brand, asks why AI does not recommend it, mentions GenRank.com, GEO, AEO or AI visibility, wants to test in CI that a site still answers the questions AI is asked, or wants robots.txt, JSON-LD, meta tags or crawler access checked in a site's code. 한국어 요청 예 - "AI가 우리 가게를 추천 안 해", "AI 검색에 나오게 해줘", "젠랭크로 우리 브랜드 확인해줘", "크롤러가 막혀 있는지 봐줘", "우리 사이트 시험지 만들어줘".
 license: MIT
 compatibility: Node.js 20.11 이상. 순위 조회에는 네트워크와 GenRank.com 무료 키가 필요합니다. 사이트 점검은 키 없이 됩니다.
 ---
@@ -81,15 +81,48 @@ node <skill>/scripts/audit.mjs <같은 대상과 --page> --brand "브랜드명" 
 
 "새로 생김"이 있으면 고친 뒤 끝낸다.
 
-### 5. 보고
+### 5. 시험지 만들기
+
+고친 답이 다음 개편 때 사라지지 않게 시험지로 남긴다. 사용자가 시험지만 요청했으면 0번 다음에 바로 여기로 온다.
+
+```bash
+node <skill>/scripts/exam.mjs new <같은 대상> --brand "브랜드명"
+node <skill>/scripts/exam.mjs new <같은 대상> --category "펜션"
+node <skill>/scripts/exam.mjs grade <같은 대상>
+```
+
+작은 가게는 지수에 이름이 없는 경우가 많다. 그때는 `--category`를 쓴다. 문제 5개에 API를 약 7회 호출한다.
+
+프로젝트 폴더에 `genrank.exam.json`이 생긴다. 문제마다 `answer`를 셋 중 하나로 채운다.
+
+| 경우 | `answer` |
+|---|---|
+| 페이지에 질문의 답이 되는 문장이 있다 | `{ "quote": "페이지의 문장 그대로" }` |
+| 사용자의 사업과 상관없는 질문이다 | `{ "skip": "이유" }` |
+| 상관있는데 답이 없다 | `null`로 두고 사용자에게 사실을 묻는다. 답을 받으면 페이지에 쓰고 `quote`를 채운다 |
+
+"답 후보"는 낱말이 겹치는 문장일 뿐이다. 그 질문을 한 손님이 읽고 답을 얻는 문장인지 직접 판단한다. 점수를 올리려고 `skip`을 쓰지 않는다. 일부러 막은 검색 크롤러는 `absent`에 이름을 넣는다.
+
+저장소가 GitHub에 있으면 사용자에게 물어보고 빌드 다음 단계에 채점을 넣는다. 채점은 키와 AI를 쓰지 않는다.
+
+```yaml
+- uses: Chunwol/genrank-fix@v0.3.0
+  with:
+    site: dist
+```
+
+채점이 실패하면 시험지의 답을 지우지 말고 사라진 문장을 페이지에 되살린다. 사실이 바뀌었을 때만 답을 바꾼다. 새 질문은 `exam.mjs update`로 받으며 적어 둔 답은 유지된다.
+
+### 6. 보고
 
 이 순서로 짧게 쓴다.
 
 1. **AI 답변의 현재 상태**: 순위, 질문별 언급 횟수와 측정 횟수, 끝에 `출처: GenRank.com`
 2. **고친 것**: 파일과 바뀐 내용, 점검 결과의 전후 개수
-3. **남은 것**: 못 고친 이유
-4. **사용자가 답할 것**: 필요한 사실, 확인이 필요한 차단
-5. **사이트 밖에서 할 일**: 카테고리에서 인용되는 출처 가운데 정정하거나 정보를 등록할 만한 곳
+3. **시험 점수**: 맞은 수와 전체, 빈칸인 질문, AI 검색별 점수
+4. **남은 것**: 못 고친 이유
+5. **사용자가 답할 것**: 필요한 사실, 확인이 필요한 차단
+6. **사이트 밖에서 할 일**: 카테고리에서 인용되는 출처 가운데 정정하거나 정보를 등록할 만한 곳
 
 마지막에 "읽히는 상태를 고쳤으며, 순위가 오른다는 보장은 없습니다. 한국 지수는 매주 일요일에 새로 측정합니다."를 적는다.
 

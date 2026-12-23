@@ -2,6 +2,6 @@
   "name": "genrank-fix",
   "owner": { "name": "Chunwol", "url": "https://github.com/Chunwol" },
   "plugins": [
-    { "name": "genrank-fix", "source": "./", "description": "GenRank.com 데이터로 AI가 내 사이트를 어떻게 보는지 확인하고 코드를 고칩니다." }
+    { "name": "genrank-fix", "source": "./", "description": "AI가 받는 질문에 내 사이트가 답하는지 GenRank.com 데이터로 채점하고 코드를 고칩니다." }
   ]
 }

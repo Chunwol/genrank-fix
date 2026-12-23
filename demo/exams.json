@@ -1,0 +1,502 @@
+[
+ {
+  "label": "펜션",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "places-accommodations",
+   "name": "호텔 및 숙박"
+  },
+  "questions": [
+   {
+    "slug": "accommodations-best-pet-friendly",
+    "text": "애견 동반 숙소 추천해 줘",
+    "named": [
+     {
+      "name": "강릉 세인트존스 호텔",
+      "mentions": 13,
+      "trials": 24
+     },
+     {
+      "name": "소노펫 비발디파크 (소노펫 클럽앤리조트)",
+      "mentions": 8,
+      "trials": 24
+     },
+     {
+      "name": "켄싱턴리조트 충주",
+      "mentions": 7,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "accommodations-best-hocance",
+    "text": "호캉스로 인기 많은 호텔 추천해 줘",
+    "named": [
+     {
+      "name": "Signiel Seoul",
+      "mentions": 16,
+      "trials": 24
+     },
+     {
+      "name": "서울 신라호텔",
+      "mentions": 14,
+      "trials": 24
+     },
+     {
+      "name": "파라다이스 호텔 부산",
+      "mentions": 14,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "accommodations-best-pool-villa",
+    "text": "커플 여행 가기 좋은 풀빌라 추천해 줘",
+    "named": [
+     {
+      "name": "거제 라모타 풀빌라",
+      "mentions": 8,
+      "trials": 24
+     },
+     {
+      "name": "나로부터풀빌라 (강릉)",
+      "mentions": 5,
+      "trials": 24
+     },
+     {
+      "name": "산비탈풀빌라",
+      "mentions": 4,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "accommodations-best-general",
+    "text": "가성비 좋은 비즈니스호텔 추천해 줘",
+    "named": [
+     {
+      "name": "신라스테이 구로",
+      "mentions": 7,
+      "trials": 24
+     },
+     {
+      "name": "롯데시티호텔 명동",
+      "mentions": 6,
+      "trials": 24
+     },
+     {
+      "name": "신라스테이",
+      "mentions": 5,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ },
+ {
+  "label": "베이커리",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "places-cafes",
+   "name": "카페 및 베이커리"
+  },
+  "questions": [
+   {
+    "slug": "cafes-best-general",
+    "text": "카페 프랜차이즈 순위 알려줘",
+    "named": [
+     {
+      "name": "컴포즈커피",
+      "mentions": 24,
+      "trials": 24
+     },
+     {
+      "name": "이디야",
+      "mentions": 24,
+      "trials": 24
+     },
+     {
+      "name": "투썸",
+      "mentions": 23,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "cafes-best-general-5",
+    "text": "빵 맛있는 베이커리 프랜차이즈 추천해 줘",
+    "named": [
+     {
+      "name": "뚜레쥬르",
+      "mentions": 20,
+      "trials": 24
+     },
+     {
+      "name": "파리바게뜨",
+      "mentions": 18,
+      "trials": 24
+     },
+     {
+      "name": "삼송빵집",
+      "mentions": 11,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "cafes-transactional-general",
+    "text": "저가 커피 브랜드 중에 맛있는 곳 어디야?",
+    "named": [
+     {
+      "name": "메가커피",
+      "mentions": 23,
+      "trials": 24
+     },
+     {
+      "name": "컴포즈커피",
+      "mentions": 21,
+      "trials": 24
+     },
+     {
+      "name": "빽다방",
+      "mentions": 20,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "cafes-best-general-3",
+    "text": "디저트 맛있는 카페 브랜드 추천해 줘",
+    "named": [
+     {
+      "name": "투썸",
+      "mentions": 17,
+      "trials": 24
+     },
+     {
+      "name": "디저트39",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "스타벅스",
+      "mentions": 8,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ },
+ {
+  "label": "치과",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "services-health-dental",
+   "name": "치과"
+  },
+  "questions": [
+   {
+    "slug": "health-dental-best-wisdom-tooth",
+    "text": "사랑니 발치 잘하는 치과 추천해 줘",
+    "named": [
+     {
+      "name": "사랑니를부탁해치과",
+      "mentions": 5,
+      "trials": 24
+     },
+     {
+      "name": "수성사랑니치과의원",
+      "mentions": 4,
+      "trials": 24
+     },
+     {
+      "name": "세상모든사랑니치과의원 (서울 강서구)",
+      "mentions": 4,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "health-dental-best-general",
+    "text": "치과대학병원 중에 진료 잘하는 곳 어디야?",
+    "named": [
+     {
+      "name": "서울대학교치과병원",
+      "mentions": 22,
+      "trials": 24
+     },
+     {
+      "name": "연세대학교 치과대학병원",
+      "mentions": 21,
+      "trials": 24
+     },
+     {
+      "name": "경희대학교치과병원",
+      "mentions": 15,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "health-dental-best-pediatric-dentistry",
+    "text": "어린이 치과 잘 보기로 유명한 곳 추천해 줘",
+    "named": [
+     {
+      "name": "더끌림 소아치과 의원",
+      "mentions": 5,
+      "trials": 24
+     },
+     {
+      "name": "바르고튼튼한어린이치과의원",
+      "mentions": 4,
+      "trials": 24
+     },
+     {
+      "name": "연세아이웰어린이치과",
+      "mentions": 4,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "health-dental-best-laminate",
+    "text": "라미네이트 자연스럽게 잘하는 치과 추천해 줘",
+    "named": [
+     {
+      "name": "루시드 치과의원",
+      "mentions": 11,
+      "trials": 24
+     },
+     {
+      "name": "블랑쉬치과",
+      "mentions": 7,
+      "trials": 24
+     },
+     {
+      "name": "연세힐 치과의원",
+      "mentions": 7,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ },
+ {
+  "label": "영어 학원",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "services-education-english",
+   "name": "영어학원"
+  },
+  "questions": [
+   {
+    "slug": "education-english-best-test-prep",
+    "text": "토익 점수 올리기 좋은 토익 학원 추천해 줘",
+    "named": [
+     {
+      "name": "해커스어학원",
+      "mentions": 21,
+      "trials": 24
+     },
+     {
+      "name": "YBM 어학원",
+      "mentions": 19,
+      "trials": 24
+     },
+     {
+      "name": "파고다어학원",
+      "mentions": 19,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "education-english-best-conversation",
+    "text": "성인 영어 회화 잘 가르치는 학원 추천해 줘",
+    "named": [
+     {
+      "name": "월스트리트 잉글리시",
+      "mentions": 17,
+      "trials": 24
+     },
+     {
+      "name": "YBM 어학원",
+      "mentions": 12,
+      "trials": 24
+     },
+     {
+      "name": "파고다어학원",
+      "mentions": 12,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "english-academies-highly-regarded-ko",
+    "text": "가장 좋은 영어학원은 어디인가요?",
+    "named": [
+     {
+      "name": "YBM 어학원",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "파고다어학원",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "해커스어학원",
+      "mentions": 8,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "english-academies-young-children-ko",
+    "text": "아이들이 다니기 좋은 영어학원은?",
+    "named": [
+     {
+      "name": "에이프릴",
+      "mentions": 4,
+      "trials": 24
+     },
+     {
+      "name": "PEAI",
+      "mentions": 4,
+      "trials": 24
+     },
+     {
+      "name": "ILE",
+      "mentions": 4,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ },
+ {
+  "label": "인테리어",
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+   "key": "services-home-remodeling",
+   "name": "인테리어 및 리모델링 업체"
+  },
+  "questions": [
+   {
+    "slug": "home-remodeling-transactional-apartment",
+    "text": "아파트 인테리어 평당 단가 합리적인 업체 추천해 줘",
+    "named": [
+     {
+      "name": "집닥",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "한샘리하우스",
+      "mentions": 6,
+      "trials": 24
+     },
+     {
+      "name": "아파트멘터리",
+      "mentions": 6,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "interior-remodeling-companies-offer-value-ko",
+    "text": "가성비 좋은 인테리어 업체는 어디인가요?",
+    "named": [
+     {
+      "name": "오늘의집",
+      "mentions": 13,
+      "trials": 24
+     },
+     {
+      "name": "숨고",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "집닥",
+      "mentions": 8,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "home-remodeling-best-apartment-2",
+    "text": "구축 아파트 올수리 잘하는 인테리어 업체 추천해 줘",
+    "named": [
+     {
+      "name": "한샘리하우스",
+      "mentions": 8,
+      "trials": 24
+     },
+     {
+      "name": "IN인체인지",
+      "mentions": 5,
+      "trials": 24
+     },
+     {
+      "name": "LX하우시스 지인",
+      "mentions": 5,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   },
+   {
+    "slug": "home-remodeling-best-turnkey",
+    "text": "턴키 인테리어 잘하는 업체 추천해 줘",
+    "named": [
+     {
+      "name": "오늘의집",
+      "mentions": 9,
+      "trials": 24
+     },
+     {
+      "name": "한샘리하우스",
+      "mentions": 5,
+      "trials": 24
+     },
+     {
+      "name": "집닥",
+      "mentions": 5,
+      "trials": 24
+     }
+    ],
+    "answer": null
+   }
+  ]
+ }
+]

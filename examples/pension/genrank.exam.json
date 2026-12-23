@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "source": "GenRank.com",
+  "week": "2026-12-20",
+  "language": "ko",
+  "category": {
+    "key": "places-accommodations",
+    "name": "호텔 및 숙박"
+  },
+  "questions": [
+    {
+      "slug": "accommodations-best-pet-friendly",
+      "text": "애견 동반 숙소 추천해 줘",
+      "named": [
+        {
+          "name": "강릉 세인트존스 호텔",
+          "mentions": 13,
+          "trials": 24
+        },
+        {
+          "name": "소노펫 비발디파크 (소노펫 클럽앤리조트)",
+          "mentions": 8,
+          "trials": 24
+        },
+        {
+          "name": "켄싱턴리조트 충주",
+          "mentions": 7,
+          "trials": 24
+        }
+      ],
+      "answer": {
+        "quote": "강아지와 함께 묵을 수 있고, 10kg 이하 두 마리까지 받습니다."
+      }
+    },
+    {
+      "slug": "accommodations-best-hocance",
+      "text": "호캉스로 인기 많은 호텔 추천해 줘",
+      "named": [
+        {
+          "name": "Signiel Seoul",
+          "mentions": 16,
+          "trials": 24
+        },
+        {
+          "name": "서울 신라호텔",
+          "mentions": 14,
+          "trials": 24
+        },
+        {
+          "name": "파라다이스 호텔 부산",
+          "mentions": 14,
+          "trials": 24
+        }
+      ],
+      "answer": {
+        "skip": "호텔이 아님"
+      }
+    },
+    {
+      "slug": "accommodations-best-pool-villa",
+      "text": "커플 여행 가기 좋은 풀빌라 추천해 줘",
+      "named": [
+        {
+          "name": "거제 라모타 풀빌라",
+          "mentions": 8,
+          "trials": 24
+        },
+        {
+          "name": "나로부터풀빌라 (강릉)",
+          "mentions": 5,
+          "trials": 24
+        },
+        {
+          "name": "산비탈풀빌라",
+          "mentions": 4,
+          "trials": 24
+        }
+      ],
+      "answer": {
+        "quote": "객실마다 온수 수영장이 따로 있어 둘이서만 쓸 수 있습니다."
+      }
+    },
+    {
+      "slug": "accommodations-best-general",
+      "text": "가성비 좋은 비즈니스호텔 추천해 줘",
+      "named": [
+        {
+          "name": "신라스테이 구로",
+          "mentions": 7,
+          "trials": 24
+        },
+        {
+          "name": "롯데시티호텔 명동",
+          "mentions": 6,
+          "trials": 24
+        },
+        {
+          "name": "신라스테이",
+          "mentions": 5,
+          "trials": 24
+        }
+      ],
+      "answer": {
+        "skip": "호텔이 아님"
+      }
+    }
+  ],
+  "from": {
+    "category": "펜션"
+  },
+  "pages": [],
+  "absent": []
+}
