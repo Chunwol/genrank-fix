@@ -102,3 +102,8 @@ test('audit: index.html이 없으면 주소로 점검하라고 알린다', async
   assert.equal(r.code, 1);
   assert.match(r.stderr, /localhost:3000/);
 });
+test('audit: 하위 경로에 배포한 사이트도 첫 화면으로 점검한다', async (t) => {
+  const base = await serve(t, (req, res) => { res.writeHead(req.url.startsWith('/shop/') ? 200 : 404, { 'content-type': 'text/html' }); res.end('<html lang="ko"><title>소개</title><body>글</body></html>'); });
+  const r = JSON.parse((await run('audit.mjs', [`${base}/shop/`, '--page', '/shop/about', '--brand', '달빛', '--json'])).stdout);
+  assert.deepEqual(r.findings.filter((f) => f.id === 'brand-missing').map((f) => f.file), ['/shop/']);
+});

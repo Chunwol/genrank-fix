@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // 사용법: node audit.mjs <폴더 | http(s)://주소> [--brand 이름] [--page /경로 ...] [--json] [--save 파일] [--compare 파일]
+// 주소로 점검할 때는 처음 적은 주소를 첫 화면으로 본다. 하위 경로에 배포한 사이트도 있기 때문이다.
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -62,7 +63,7 @@ async function readUrl(address, extra) {
     if (page.status !== 200) throw new Error(`${p}: HTTP ${page.status}. 이 페이지는 점검할 수 없습니다.`);
     // 응답 헤더로 건 noindex도 meta와 같은 뜻이다.
     const header = page.robotsTag ? `<meta name="robots" content="${page.robotsTag.replace(/"/g, '')}">` : '';
-    pages.push({ path: p, html: page.text + header, isHome: p === '/' });
+    pages.push({ path: p, html: page.text + header, isHome: p === paths[0] });
   }
   return {
     robots: { found: robotsOk, text: robotsOk ? robots.text : '', unreadable: robots.status >= 500 || robots.status === 429 },
