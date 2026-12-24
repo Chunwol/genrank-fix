@@ -10,6 +10,8 @@
 
 <p><img src="docs/img/home-phone.png" width="200" alt="휴대폰 첫 화면. 지역과 반려동물 이름 아래에 전화번호 세 개가 적힌 초록 표지판이 있다"> <img src="docs/img/call-phone.png" width="200" alt="병원을 누르면 열리는 전화 단추와 물어볼 말 세 가지, 들은 답을 적는 단추"> <img src="docs/img/lock.png" width="200" alt="저장된 잠금화면 이미지. 밤길 위 표지판에 병원 세 곳의 번호와 밤 11시까지라는 확인 결과가 적혀 있다"> <img src="docs/img/stamp-phone.png" width="200" alt="붙여 넣은 답에서 폐업한 병원에 날짜 도장이 찍힌 화면"></p>
 
+화면의 "밤 11시까지"는 조작을 보여 주려고 넣은 예시이며 실제 병원의 답이 아닙니다.
+
 ## 데이터를 맞춰 보고 알게 된 것
 
 2026년 12월 20일 주에 [GenRank.com](https://www.genrank.com/ko-kr/c/services-pets-vets)이 AI 6곳에 62개 지역의 동물병원을 물어 받은 답 372편을 세고, 거기 나온 이름 1,257개를 행정안전부 인허가 기록(2026년 12월 23일까지)과 맞췄습니다.
