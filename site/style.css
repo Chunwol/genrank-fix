@@ -39,7 +39,7 @@ section > h2 + p, section > p + h2 { margin-top: .5rem; }
 
 .desk { display: grid; gap: 2.5rem; }
 main > .hero + .desk { margin-top: 1.6rem; }
-@media (min-width: 60rem) { .desk { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3.5rem; align-items: start; } .desk.home { grid-template: "ask results" auto "saved results" 1fr / minmax(0, 5fr) minmax(0, 6fr); row-gap: 3rem; } .home .ask { grid-area: ask; } .home #results { grid-area: results; } .home #saved { grid-area: saved; } .desk.wide { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+@media (min-width: 60rem) { .home { align-content: start; } .desk { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3.5rem; align-items: start; } .desk.home { grid-template: "ask results" auto "check results" 1fr / minmax(0, 5fr) minmax(0, 6fr); row-gap: 3rem; } .home .ask { grid-area: ask; } .home #results { grid-area: results; } .home #answer-check { grid-area: check; } .desk.wide { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
 
 label { font-weight: 700; }
 select, textarea, button, .do a { font: inherit; color: inherit; }
@@ -58,6 +58,21 @@ button.main:hover { background: var(--ink); border-color: var(--ink); }
 #status { min-height: 1.65em; margin-top: .7rem; font-weight: 700; }
 #results[aria-busy] #rows { opacity: .45; }
 .sum { font-size: 1.05rem; }
+
+/* 받은 답에 찍는 표시 */
+.stamped { background: var(--paper); border-radius: 6px; padding: 1.1rem 1.2rem; margin-top: .8rem; white-space: pre-line; line-height: 2; }
+mark { background: none; color: inherit; font-weight: 700; box-shadow: inset 0 -.5em #cfe6d8; }
+mark b { display: inline-block; margin: 0 .3rem; padding: 0 .4rem; border-radius: 4px; font-size: .78rem; line-height: 1.7; background: var(--go); color: #fff; white-space: nowrap; }
+mark.closed, mark.paused { text-decoration: line-through 2px var(--stop); box-shadow: none; }
+mark.closed b, mark.paused b { background: var(--paper); color: var(--stop); border: 2px solid; transform: rotate(-4deg); font-weight: 900; }
+mark.unknown, mark.similar, mark.far, mark.renamed { box-shadow: inset 0 -.5em #ffeb95; }
+mark.unknown b, mark.similar b, mark.far b, mark.renamed b { background: var(--care); color: var(--ink); }
+blockquote { margin: .6rem 0; background: var(--paper); border-radius: 6px; padding: .7rem .9rem; max-width: 42rem; }
+blockquote cite { display: block; font-style: normal; font-size: .85rem; color: var(--soft); margin-top: .2rem; }
+.asks { margin-top: 1rem; border-top: 2px solid var(--ink); max-width: 46rem; }
+.asks li { border-bottom: 1px solid var(--line); }
+.asks a { display: block; padding: .8rem 0; font-weight: 700; color: var(--ink); }
+.asks span { display: block; margin: -.5rem 0 .8rem; color: var(--soft); font-size: .92rem; }
 
 /* 결과. 상자를 두르지 않고 줄로 나눈다. */
 .rows { margin-top: 1rem; border-top: 2px solid var(--ink); }
@@ -125,5 +140,7 @@ summary { cursor: pointer; font-weight: 700; padding: .7rem 0; }
 footer { margin-top: 5rem; padding-block: 2rem 3rem; border-top: 2px solid var(--ink); font-size: .92rem; }
 footer p { max-width: 50rem; margin-bottom: .7rem; }
 footer a { margin-right: .6rem; }
-@media (max-width: 30rem) { th, td { padding-inline: .25rem; font-size: .88rem; } thead th { white-space: normal; font-size: .78rem; vertical-align: bottom; } th:first-child { white-space: normal; } .row { grid-template-columns: 4.7rem minmax(0, 1fr); gap: 0 .8rem; } .stamp { font-size: .7rem; } .closed > .stamp span { white-space: nowrap; letter-spacing: -.04em; } .closed > .stamp b { font-size: 1.1rem; } .stamp b { font-size: .82rem; } .row .do { gap: .4rem; } .do .call { flex: 1; } .do a, .do button { padding-inline: .6rem; font-size: .88rem; white-space: nowrap; } #saved .do, .unknown .do { flex-wrap: wrap; } .ask textarea { height: 10.4rem; } .lead { margin-top: .8rem; } main > .hero + .desk { margin-top: 1.2rem; } .desk { gap: 1.6rem; } .top nav { gap: 0 .9rem; } }
+@media (max-width: 30rem) { th, td { padding-inline: .25rem; font-size: .88rem; } thead th { white-space: normal; font-size: .78rem; vertical-align: bottom; } th:first-child { white-space: normal; } .row { grid-template-columns: 4.7rem minmax(0, 1fr); gap: 0 .8rem; } .stamp { font-size: .7rem; } .closed > .stamp span { white-space: nowrap; letter-spacing: -.04em; } .closed > .stamp b { font-size: 1.1rem; } .stamp b { font-size: .82rem; } .row .do { gap: .3rem; } .do .call { flex: 1; } .do a, .do button { padding-inline: .55rem; font-size: .86rem; white-space: nowrap; } #saved .do, .unknown .do { flex-wrap: wrap; } .ask textarea { height: 6.9rem; } .top { padding-block: .1rem; flex-wrap: nowrap; } .top nav { flex-wrap: nowrap; gap: 0 1rem; } main > .hero { margin-top: 0; } .sign { padding: 5px; } .sign h1 { padding: .8rem .9rem; } .lead { font-size: 1rem; line-height: 1.55; } .pick { margin-bottom: .6rem; } .go { margin-top: .7rem; } .go button { padding-inline: .7rem; } #status { margin-top: .3rem; min-height: 0; } .hint { margin-top: .3rem; font-size: .84rem; } .lead { margin-top: .8rem; } main > .hero + .desk { margin-top: 1.2rem; } .desk { gap: 1.6rem; } .top nav { gap: 0 .9rem; } }
 @media (prefers-reduced-motion: no-preference) { .closed > .stamp { animation: stamp .28s ease-out both; } @keyframes stamp { from { opacity: 0; transform: rotate(-7deg) scale(1.5); } } }
+@media (max-width: 23.4rem) { .call span { display: none; } }
+.call span { margin-right: .3em; }

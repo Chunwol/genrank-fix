@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { areaOf, building, judge, nameKey, namesIn, roadsIn, showPhone, toTM } from '../site/match.mjs';
-import { esc, mapSvg, resultRow, summary } from '../site/view.mjs';
+import { checkAnswers } from '../tools/check-data.mjs';
+import { esc, mapSvg, resultRow, stamped, summary } from '../site/view.mjs';
 
 const row = (name, status, address, closed = '', x = 1, y = 1) => [name, status, '2020-01-01', closed, address, '0331234567', x, y];
 const area = { sido: '강원특별자치도', sigungu: '춘천시' };
@@ -32,6 +33,7 @@ test('병원 종류만 바뀐 이름은 이름 바뀜, 앞말이 다르면 이�
   const rows = [row('공원옆동물병원', 1, at('가로 1'), '2023-03-24'), row('공원옆동물의료센터', 0, at('가로 1')), row('두산메디펫동물병원', 0, at('나로 1')), row('다원동물병원', 0, at('다로 1'))];
   assert.equal(judge('공원옆동물병원', rows, area).state, 'renamed');
   assert.equal(judge('메디펫동물병원', rows, area).state, 'similar');
+  assert.equal(judge('강원대동물병원응급의료센터', [row('강원대학교 부속 동물병원', 0, at('강원대학길 1'))], area).state, 'similar');
   assert.equal(judge('원동물병원', rows, area).state, 'unknown');
   assert.equal(judge('춘천종합동물병원', rows, area).state, 'unknown');
 });
@@ -53,7 +55,7 @@ test('주소, 전화, 좌표', () => {
   assert.ok(Math.hypot(x - 199947, y - 453594) < 50, `${x} ${y}`);
 });
 test('밖에서 온 글자는 태그가 되지 않는다', () => {
-  const html = resultRow('<img src=x onerror=alert(1)>동물병원', { state: 'unknown' }, { region: '춘천시', root: './' });
+  const html = resultRow('<img src=x onerror=alert(1)>동물병원', { state: 'unknown' }, { region: '춘천시', root: './', week: '2026-12-20' });
   assert.doesNotMatch(html, /<img/);
   assert.equal(esc('"&<'), '&#34;&#38;&#60;');
   assert.equal(mapSvg([], [], ''), '');
@@ -88,4 +90,21 @@ test('모든 페이지의 제목이 다르고 안쪽 링크가 살아 있다', b
   }));
   assert.deepEqual(wrong, []);
   assert.equal(titles.size, pages.length);
+});
+test('폐업한 자리에 새 병원이 없으면 가장 가까운 영업 중 병원을 알려 준다', () => {
+  const rows = [row('가나동물병원', 1, at('가로 1'), '2024-01-01', 1000, 1000), row('먼동물병원', 0, at('나로 1'), '', 9000, 9000), row('옆동물병원', 0, at('다로 1'), '', 1300, 1400)];
+  const j = judge('가나동물병원', rows, area);
+  assert.equal(j.close.row[0], '옆동물병원');
+  assert.match(resultRow('가나동물병원', j, { region: '춘천시', root: './', week: '2026-12-20' }), /가장 가까운 영업 중 병원\(500m\)/);
+});
+test('붙여 넣은 답에 결과를 찍고 태그는 글자로 남긴다', () => {
+  const html = stamped('<b>가나 동물병원</b>에 가세요', [{ name: '가나동물병원', j: { state: 'closed', row: row('가나동물병원', 1, '', '2024-01-01') } }]);
+  assert.match(html, /^&#60;b&#62;<mark class="closed">가나 동물병원<b>2024\. 1\. 1 폐업<\/b><\/mark>/);
+});
+test('밖에서 온 이상한 주소나 날짜는 만들기 전에 멈춘다', () => {
+  const good = { week: '2026-12-20', previous: '2026-12-13', category: { key: 'a-b' }, models: [{}], regions: [{ slug: 'busan', asked: 6, question: { slug: 'x--busan' }, names: [{ slug: '가나-busan', name: '가나', mentions: 1, ai: [0] }] }], questions: [] };
+  assert.doesNotThrow(() => checkAnswers(good));
+  for (const slug of ['../x', 'a/b', '"><script>', '..']) assert.throws(() => checkAnswers({ ...good, regions: [{ ...good.regions[0], slug }] }));
+  assert.throws(() => checkAnswers({ ...good, regions: [{ ...good.regions[0], names: [{ slug: '../../a', name: 'a', mentions: 1, ai: [0] }] }] }));
+  assert.throws(() => checkAnswers({ ...good, week: '<b>' }));
 });

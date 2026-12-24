@@ -6,7 +6,10 @@ const SUFFIX = /(동물메디컬센터|동물메디컬|동물의료센터|동물
 const CITY = /(특별자치시|특별자치도|특별시|광역시|시|군|구)$/;
 
 export const squash = (text) => text.normalize('NFKC').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase();
-export const nameKey = (name) => squash(name.normalize('NFKC').replace(/\([^)]*\)/g, '').replace(/24\s*시간?|24h/gi, ''));
+// "강원대학교 수의과대학 부속 동물병원"과 "강원대 동물병원"을 같은 이름으로 본다.
+const written = (name) => squash(name.normalize('NFKC').replace(/\([^)]*\)/g, '').replace(/24\s*시간?|24h/gi, ''));
+export const nameKey = (name) => written(name)
+  .replace(/대학교/, '대').replace(/(수의과대학|수의대|동물병원)?(부속|부설)(?=동물)/, '').replace(/수의과대학(?=동물)/, '');
 const stem = (key) => key.replace(SUFFIX, '');
 /** "춘천 현대동물병원"과 "현대동물병원"처럼 지역 이름만 붙은 차이를 없앤다. */
 function keys(name, region) {
@@ -70,9 +73,12 @@ export function judge(name, rows, region, roads = []) {
     if (alike) return { state: 'renamed', row: alike, old };
     if (old[STATUS] !== 1) return { state: 'paused', row: old };
     const at = building(old[ADDRESS]);
-    return { state: 'closed', row: old, next: (at && live.find((r) => building(r[ADDRESS]) === at)) || null, address: told(old) };
+    const next = (at && live.find((r) => building(r[ADDRESS]) === at)) || null;
+    // 그 자리에 새 병원이 없으면 가장 가까운 영업 중 병원을 대신 알려 준다. 전화번호가 있는 곳을 먼저 고른다.
+    const [close = null] = next || !old[X] ? [] : near(live.filter((r) => r[PHONE]), [old[X], old[Y]], 1);
+    return { state: 'closed', row: old, next, close, address: told(old) };
   }
-  const there = alike ?? live.find(told);
+  const there = alike ?? live.find(told) ?? live.find((r) => { const k = nameKey(r[NAME]); return stem(k).length >= 2 && stem(k) !== k && want.some((w) => w.startsWith(k)); });
   return there ? { state: 'similar', row: there } : { state: 'unknown' };
 }
 
@@ -81,7 +87,7 @@ export function namesIn(text, rows, region) {
   let left = text.normalize('NFKC').replace(/https?:\/\/\S+|\]\([^)]*\)/g, ' ').replace(/[*_#`]/g, '');
   const found = [];
   const local = new Set(rowsIn(rows, region));
-  const known = [...new Map([...rows].sort((a, b) => local.has(a) - local.has(b)).map((r) => [nameKey(r[NAME]), r[NAME]])).entries()]
+  const known = [...new Map([...rows].sort((a, b) => local.has(a) - local.has(b)).map((r) => [written(r[NAME]), r[NAME]])).entries()]
     .filter(([key]) => key.length >= 5).sort((a, b) => b[0].length - a[0].length);
   const flat = squash(left);
   const cut = (pattern, label) => {
@@ -92,7 +98,7 @@ export function namesIn(text, rows, region) {
   };
   for (const [key, name] of known) {
     if (!flat.includes(key)) continue;
-    cut(new RegExp([...key].join('[\\s·&.-]*'), 'i'), name.replace(/\([^)]*\)/g, '').trim());
+    cut(whereIs(key, region), name.replace(/\([^)]*\)/g, '').trim());
   }
   const generic = /^(24시간?|24|지역|근처|가까운|주변|일반|대학|부속|종합|추천|야간|응급|다른|여러|해당|전국|대형|2차|시내|동네|이|그|각|및|의|와|과|곳의|있는|하는|에서|에서는|전문|고양이|강아지|특수)$/;
   const rest = /([가-힣A-Za-z0-9&]+)\s?(동물메디컬센터|동물의료센터|동물의료원|동물병원|고양이병원|고양이메디컬센터)/g;
@@ -102,6 +108,15 @@ export function namesIn(text, rows, region) {
     found.push({ name: m[0], at: m.index });
   }
   return [...new Map(found.sort((a, b) => a.at - b.at).map((f) => [nameKey(f.name), f.name])).values()];
+}
+/**
+ * 글에서 그 이름이 적힌 자리를 찾는 정규식. 띄어쓰기와 가운뎃점은 달라도 된다.
+ * 다만 "목포 동물병원"은 보통 목포에 있는 동물병원이라는 말이므로, 지역 이름과 똑같은 병원은 붙여 쓴 것만 찾는다.
+ */
+export function whereIs(name, region = null) {
+  const key = squash(name.replace(/\([^)]*\)/g, ''));
+  const plain = region && [region.sido, ...region.sigungu.split(' ')].some((p) => p && `${p.replace(CITY, '')}동물병원` === key);
+  return new RegExp([...key].join(plain ? '' : '[\\s·&.\\-*]*'), 'i');
 }
 
 /** 위경도(WGS84)를 인허가 기록의 좌표(EPSG:5174)로 바꾼다. 가까운 병원을 고르는 데 쓰며 오차는 수십 미터다. */
@@ -126,4 +141,5 @@ export const near = (rows, [x, y], count) => rows.filter((r) => isOpen(r) && r[X
 export const showPhone = (phone) => (phone.startsWith('02') ? phone.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3') : phone.replace(/^(\d{3,4}?)(\d{3,4})(\d{4})$/, '$1-$2-$3'));
 export const showDate = (date) => (date ? date.split('-').map(Number).join('. ') : '');
 export const sayDate = (date) => { const [y, m, d] = date.split('-').map(Number); return `${y}년 ${m}월 ${d}일`; };
+export const findLink = (name, region) => `https://map.naver.com/p/search/${encodeURIComponent(region === '전국' || name.includes(region.replace(CITY, '')) ? name : `${region} ${name}`)}`;
 export const mapLink = (name, address) => `https://map.naver.com/p/search/${encodeURIComponent(`${placeOf(address).sigungu} ${name}`.trim())}`;

@@ -1,9 +1,10 @@
 // GenRank.com 주간 측정이 끝났으면 지역별 동물병원 답변을 받아 data/answers.json에 저장한다.
 // 사용법: GENRANK_API_KEY=... node tools/weekly.mjs [--force]
-// 같은 주를 이미 저장했으면 /runs 한 번만 부르고 끝낸다. 새 주를 받을 때는 약 65번을 쓴다(하루 100번인 무료 키로도 된다).
+// 같은 주를 이미 저장했으면 /runs 한 번만 부르고 끝낸다. 새 주를 받을 때는 약 80번을 쓴다(하루 100번인 무료 키로도 된다).
 import { readFile, writeFile } from 'node:fs/promises';
 import { call } from '../skills/genrank-fix/scripts/genrank.mjs';
-import { roadsIn } from '../site/match.mjs';
+import { ADDRESS, areaOf, judge, roadsIn, whereIs } from '../site/match.mjs';
+import { checkAnswers } from './check-data.mjs';
 
 const KEY = 'services-pets-vets';
 const language = 'ko';
@@ -25,10 +26,50 @@ const measured = regions.filter((r) => r.leaves.some((l) => l.key === KEY && l.p
 const slugOf = (r) => `${KEY}--${r.slug}`;
 const results = [];
 for (let i = 0; i < measured.length; i += 40) results.push(...(await call('/questions/results', { slugs: measured.slice(i, i + 40).map(slugOf).join(','), language })).results);
+const national = (await call(`/categories/${KEY}/questions`, { language, limit: '30' })).questions.map((q) => q.slug).filter((s) => !s.includes('--')).slice(0, 12);
+const nation = (await call('/questions/results', { slugs: national.join(','), language })).results.filter((q) => q.week_start === done);
+const register = JSON.parse(await readFile(new URL('../data/register.json', import.meta.url), 'utf8'));
 const { categories } = await call('/categories', { language, q: '동물병원', limit: '5' });
 
 const models = [];
 const modelIndex = (m) => { let i = models.findIndex((x) => x.id === m.model_id); if (i < 0) i = models.push({ id: m.model_id, name: m.name, provider: m.provider }) - 1; return i; };
+const nameOf = (id) => models.findIndex((m) => m.id === id);
+const plain = (text) => text.replace(/\(?\[[^\]]*\]\(https?:[^)]*\)\)?|\[[\d, ]+\]/g, '').replace(/[*_#`>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+/** AI가 그 이름을 적은 줄에서 앞뒤 100자쯤만 남긴다. */
+function quoteOf(text, name) {
+  const hit = text.match(whereIs(name));
+  if (!hit) return null;
+  const start = text.lastIndexOf('\n', hit.index) + 1;
+  const line = text.slice(start, text.indexOf('\n', hit.index) < 0 ? undefined : text.indexOf('\n', hit.index));
+  const clean = plain(line).replace(/^[-\s]*(\d+[.)]\s)?/, '');
+  if (clean.length <= 130) return clean;
+  const at = Math.max(0, clean.search(whereIs(name)) - 20);
+  return `${at ? '…' : ''}${clean.slice(at, at + 120).trim()}…`;
+}
+/** 질문 하나의 답에서 이름별로 답한 AI, 4주 언급 횟수, 적힌 주소를 모은다. 답변 원문은 저장하지 않는다. */
+function namesOf(now, area) {
+  now.models.forEach(modelIndex);
+  const names = new Map();
+  for (const r of now.responses) for (const e of r.entities) {
+    const entry = names.get(e.id) ?? { slug: e.slug, name: e.name, ai: [], roads: [] };
+    if (!entry.ai.includes(nameOf(r.model_id))) entry.ai.push(nameOf(r.model_id));
+    names.set(e.id, entry);
+  }
+  const rows = register.rows.filter((row) => row[ADDRESS].startsWith(area.sido));
+  for (const [id, entry] of names) {
+    entry.mentions = now.cells_4w.cells.filter((c) => c.entity_id === id).reduce((sum, c) => sum + c.mentions, 0);
+    // 이름 뒤 200자 안에 나온 도로명 주소. 폐업한 곳의 주소를 그대로 적었는지 볼 때 쓴다.
+    for (const r of now.responses) {
+      const at = r.response_text.search(whereIs(entry.name));
+      if (at >= 0) for (const road of roadsIn(r.response_text.slice(at, at + 200)).slice(0, 1)) if (!entry.roads.includes(road)) entry.roads.push(road);
+    }
+    // 영업 중이 아닌 곳만 AI가 쓴 문장을 근거로 짧게 남긴다.
+    if (['closed', 'paused', 'renamed'].includes(judge(entry.name, rows, area, entry.roads).state)) {
+      entry.quotes = now.responses.filter((r) => entry.ai.includes(nameOf(r.model_id))).map((r) => [nameOf(r.model_id), quoteOf(r.response_text, entry.name)]).filter(([, q]) => q);
+    }
+  }
+  return names;
+}
 const out = [];
 let sample = null;
 for (const region of measured) {
@@ -37,23 +78,7 @@ for (const region of measured) {
   // 지난주 이름은 저장해 둔 파일에서 읽고, 없을 때만 API로 받는다.
   const old = saved?.week === weekBefore(done) ? saved.regions.find((r) => r.slug === region.slug)?.names : null;
   const previous = old ? null : await call(`/questions/${slugOf(region)}/results`, { language, week: weekBefore(done) }, { optional: true });
-  now.models.forEach(modelIndex);
-  const nameOf = (id) => models.findIndex((m) => m.id === id);
-  const names = new Map();
-  for (const r of now.responses) for (const e of r.entities) {
-    const entry = names.get(e.id) ?? { slug: e.slug, name: e.name, ai: [], roads: [] };
-    entry.ai.push(nameOf(r.model_id));
-    names.set(e.id, entry);
-  }
-  for (const [id, entry] of names) {
-    const cells = now.cells_4w.cells.filter((c) => c.entity_id === id);
-    entry.mentions = cells.reduce((sum, c) => sum + c.mentions, 0);
-  }
-  // 답이 그 병원의 주소까지 적었는지 확인하려고, 이름 뒤 200자 안에 나온 도로명 주소만 남긴다. 답변 원문은 저장하지 않는다.
-  for (const entry of names.values()) for (const r of now.responses) {
-    const at = r.response_text.indexOf(entry.name);
-    if (at >= 0) for (const road of roadsIn(r.response_text.slice(at, at + 200)).slice(0, 1)) if (!entry.roads.includes(road)) entry.roads.push(road);
-  }
+  const names = namesOf(now, areaOf({ name: region.name_ko, level: region.level, parent: byId.get(region.parent_id)?.name_ko }));
   const before = old ?? (previous?.week_start === weekBefore(done) ? previous.responses.flatMap((r) => r.entities) : null);
   const beforeIds = new Set(before?.map((e) => e.slug));
   for (const entry of names.values()) if (before && !beforeIds.has(entry.slug)) entry.fresh = true;
@@ -69,6 +94,8 @@ for (const region of measured) {
 }
 if (out.length < measured.length * 0.9) throw new Error(`지역 ${measured.length}곳 중 ${out.length}곳만 받았습니다. 저장하지 않습니다.`);
 const category = categories.find((c) => c.key === KEY);
-const data = { source: 'GenRank.com', week: done, previous: weekBefore(done), saved: new Date().toISOString(), category: { key: KEY, name: category?.name_ko ?? '동물병원' }, models, sample };
+const data = { source: 'GenRank.com', week: done, previous: weekBefore(done), saved: new Date().toISOString(), category: { key: KEY, name: category?.name_ko ?? '동물병원' }, models, sample,
+  questions: nation.map((q) => ({ slug: q.question.slug, text: q.question.text, asked: q.responses.length, names: [...namesOf(q, { sido: '', sigungu: '' }).values()] })) };
+checkAnswers({ ...data, regions: out });
 await writeFile(FILE, `${JSON.stringify(data, null, 1).slice(0, -2)},\n "regions": [\n${out.map((r) => JSON.stringify(r)).join(',\n')}\n ]\n}\n`);
 console.log(`${done} 주, 지역 ${out.length}곳, 이름 ${out.reduce((s, r) => s + r.names.length, 0)}개`);

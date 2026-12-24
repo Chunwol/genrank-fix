@@ -1,5 +1,5 @@
 import { ADDRESS, NAME, PHONE, STATUS, X, Y, judge, nameKey, namesIn, near, placeOf, roadsIn, rowsIn, showPhone, toTM } from './match.mjs';
-import { LABEL, ORDER, dayText, esc, mapSvg, nearRow, resultRow, summary } from './view.mjs';
+import { LABEL, ORDER, dayText, esc, mapSvg, nearRow, report, resultRow, stamped, summary } from './view.mjs';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement.dataset.root;
@@ -7,6 +7,7 @@ const shards = new Map();
 let index = null;
 let me = null;
 let turn = 0;
+let copyText = null;
 
 async function json(path) {
   const res = await fetch(`${root}${path}`, { signal: AbortSignal.timeout(20000) });
@@ -71,10 +72,13 @@ async function check() {
       $('results-title').textContent = names.length ? `${region.label}, 병원 이름 ${names.length}개를 확인했습니다` : '병원 이름을 찾지 못했습니다';
       $('results-sum').textContent = names.length ? summary(judged) : `글에 "○○동물병원"처럼 이름이 들어 있는지 보세요. 아래는 ${region.label}에서 영업 중인 병원입니다.`;
       const km = (j) => (me && j.row?.[X] && ['open', 'similar', 'renamed', 'far'].includes(j.state) ? Math.hypot(j.row[X] - me[0], j.row[Y] - me[1]) / 1000 : null);
-      $('rows').innerHTML = names.length ? judged.map(({ name, j }) => { const hit = measured[nameKey(name)]; return resultRow(name, j, { region: region.label, root, km: km(j), ai: hit ? { count: hit[0], total: index.asked, slug: hit[1] } : null }); }).join('')
-        : live.slice(0, 8).map((row) => resultRow(row[NAME], { state: 'open', row }, { region: region.label, root })).join('');
+      $('rows').innerHTML = names.length ? judged.map(({ name, j }) => { const hit = measured[nameKey(name)]; return resultRow(name, j, { region: region.label, root, week: index.week, km: km(j), ai: hit ? { count: hit[0], total: index.asked, slug: hit[1] } : null }); }).join('')
+        : live.slice(0, 8).map((row) => resultRow(row[NAME], { state: 'open', row }, { region: region.label, root, week: index.week })).join('');
       $('from').innerHTML = `이 글은 기기 밖으로 보내지 않고 화면에서만 맞춰 봤습니다. 인허가 기록은 행정안전부 자료(${esc(index.updated)}까지)입니다.${Object.keys(measured).length ? ` AI 언급은 <a href="${index.areas.find((a) => a.sido === region.sido && a.sigungu === region.sigungu).url}">GenRank.com 질문</a>, ${dayText(index.week)} 주 측정입니다.` : ''}`;
       $('map').innerHTML = mapSvg(local, judged, region.label, me);
+      $('answer-check').hidden = !names.length;
+      $('stamped').innerHTML = stamped(text, judged, region);
+      copyText = report(judged, region.label, index.updated);
       say('');
       readySaves();
       $('results-title').focus();
@@ -150,6 +154,17 @@ function card(row) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+/** 달력 앱에 넣는 매달 알림. 저장한 병원이 아직 영업 중인지 보러 오게 한다. */
+function remind() {
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const first = new Date(); first.setMonth(first.getMonth() + 1, 1);
+  const day = `${first.getFullYear()}${String(first.getMonth() + 1).padStart(2, '0')}01`;
+  const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//gagijeone//ko', 'BEGIN:VEVENT', `UID:${stamp}@gagijeone`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day}`, 'RRULE:FREQ=MONTHLY', 'SUMMARY:우리 동물병원이 아직 영업 중인지 확인', `URL:${location.origin}${location.pathname}#saved`, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), download: '동물병원 확인.ics' });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 async function drawSaved() {
   const list = load();
   const box = $('saved');
@@ -176,6 +191,14 @@ if ($('check')) {
   $('check').addEventListener('submit', (event) => { event.preventDefault(); check(); });
   $('clear').addEventListener('click', () => { $('answer').value = ''; $('answer').focus(); });
   $('locate').addEventListener('click', locate);
+  copyText = $('copy').dataset.text;
+  $('copy').hidden = false;
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(copyText); $('copy').textContent = '복사했습니다'; } catch { $('copy').textContent = '복사하지 못했습니다'; }
+    setTimeout(() => { $('copy').textContent = '확인한 결과 복사'; }, 2000);
+  });
+  $('remind').hidden = false;
+  $('remind').addEventListener('click', remind);
 }
 readySaves();
 drawSaved();

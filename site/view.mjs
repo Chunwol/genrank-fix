@@ -1,5 +1,5 @@
 // 빌드한 HTML과 브라우저가 똑같이 그리는 조각들. 모두 문자열을 돌려주고, 밖에서 온 글자는 esc를 거친다.
-import { ADDRESS, CLOSED, LICENSED, NAME, PHONE, STATUS, X, Y, mapLink, placeOf, sayDate, showDate, showPhone } from './match.mjs';
+import { ADDRESS, CLOSED, LICENSED, NAME, PHONE, STATUS, X, Y, findLink, mapLink, placeOf, sayDate, showDate, showPhone, whereIs } from './match.mjs';
 
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const GENRANK = 'https://www.genrank.com/ko-kr';
@@ -31,13 +31,14 @@ export function explain(name, j, regionLabel) {
 /** 바로 갈 수 있는 병원의 전화·길 찾기·저장 단추. */
 export function actions(row) {
   const phone = row[PHONE];
-  return `<p class="do">${phone ? `<a class="call" href="tel:${esc(phone)}">전화 ${esc(showPhone(phone))}</a>` : ''}<a href="${esc(mapLink(row[NAME], row[ADDRESS]))}" aria-label="${esc(row[NAME])} 지도에서 보기">지도</a><button type="button" data-save="${esc(JSON.stringify(row))}" hidden>저장</button></p>`;
+  return `<p class="do">${phone ? `<a class="call" href="tel:${esc(phone)}" aria-label="${esc(row[NAME])}에 전화 ${esc(showPhone(phone))}"><span>전화</span> ${esc(showPhone(phone))}</a>` : ''}<a href="${esc(mapLink(row[NAME], row[ADDRESS]))}" aria-label="${esc(row[NAME])} 지도에서 보기">지도</a><button type="button" data-save="${esc(JSON.stringify(row))}" hidden>저장</button></p>`;
 }
 
-const goTo = (j) => (j.state === 'closed' || j.state === 'paused' ? j.next : j.row) ?? null;
+const goTo = (j) => (j.state === 'closed' || j.state === 'paused' ? j.next ?? j.close?.row : j.row) ?? null;
+const kmText = (km) => (km < 1 ? `${Math.max(Math.round(km * 10) * 100, 100)}m` : `${km < 10 ? km.toFixed(1) : Math.round(km)}km`);
 
 /** 확인 결과 한 줄. ai: { count, total, slug } 는 이번 주 GenRank.com 측정에 나온 이름일 때만 있다. */
-export function resultRow(name, j, { region, root, ai = null, tag = 'h3', km = null }) {
+export function resultRow(name, j, { region, root, week, ai = null, tag = 'h3', km = null }) {
   const target = goTo(j);
   const gone = j.state === 'closed' || j.state === 'paused';
   const title = ai ? `<a href="${root}h/${encodeURIComponent(ai.slug)}/">${esc(name)}</a>` : esc(name);
@@ -46,13 +47,13 @@ export function resultRow(name, j, { region, root, ai = null, tag = 'h3', km = n
 <p class="stamp"><b>${LABEL[j.state]}</b>${j.state === 'closed' ? `<span>${showDate(j.row[CLOSED])}</span>` : ''}</p>
 <div><${tag}>${gone ? `<s>${title}</s>` : title}</${tag}>
 <p>${esc(explain(name, j, region))}</p>
-${address ? `<p class="where">${esc(address)}${km === null ? '' : ` <b>${km < 10 ? km.toFixed(1) : Math.round(km)}km</b>`}</p>` : ''}
-${ai ? `<p class="ai">이번 주 AI ${ai.total}곳 중 ${ai.count}곳이 답한 이름. <a href="${esc(entityUrl(ai.slug))}">GenRank.com 기록</a></p>` : ''}
-${target ? `${gone ? `<p class="next">대신 확인할 곳: <b>${esc(target[NAME])}</b></p>` : ''}${actions(target)}` : j.state === 'unknown' ? `<p class="do"><a href="https://map.naver.com/p/search/${encodeURIComponent(`${region} ${name}`)}">지도에서 찾기</a></p>` : ''}
+${address ? `<p class="where">${esc(address)}${km === null ? '' : ` <b>${kmText(km)}</b>`}</p>` : ''}
+${ai ? `<p class="ai">${dayText(week)} 주에 AI ${ai.total}곳 중 ${ai.count}곳이 답한 이름. <a href="${esc(entityUrl(ai.slug))}">GenRank.com 기록</a></p>` : ''}
+${target ? `${gone ? `<p class="next">${j.next ? '그 자리의 병원' : `가장 가까운 영업 중 병원(${kmText(j.close.km)})`}: <b>${esc(target[NAME])}</b></p>` : ''}${actions(target)}` : j.state === 'unknown' || gone ? `<p class="do"><a href="${esc(findLink(name, region))}">지도에서 찾기</a></p>` : ''}
 </div></li>`;
 }
 
-export const nearRow = ({ row, km }, tag = 'h3') => `<li class="row plain"><div><${tag}>${esc(row[NAME])}</${tag}><p class="where">${esc(row[ADDRESS])} <b>${km < 10 ? km.toFixed(1) : Math.round(km)}km</b></p>${actions(row)}</div></li>`;
+export const nearRow = ({ row, km }, tag = 'h3') => `<li class="row plain"><div><${tag}>${esc(row[NAME])}</${tag}><p class="where">${esc(row[ADDRESS])} <b>${kmText(km)}</b></p>${actions(row)}</div></li>`;
 
 export function summary(judged) {
   const n = (...states) => judged.filter(({ j }) => states.includes(j.state)).length;
@@ -81,19 +82,35 @@ export function mapSvg(rows, judged, label, me = null) {
   const named = new Set(marks.filter(({ j }) => j.state !== 'closed').map(({ j }) => j.row));
   const dongs = new Map();
   for (const r of open) { const dong = r[ADDRESS].match(/\(([가-힣0-9]+?[동가리])[,) ]/)?.[1]; if (dong) (dongs.get(dong) ?? dongs.set(dong, []).get(dong)).push(at(r[X], r[Y])); }
+  const shut = marks.filter(({ j }) => j.state === 'closed' || named.size < 4).map(({ j }) => at(j.row[X], j.row[Y]));
   const placed = [];
   const words = [...dongs].filter(([, p]) => p.length > 1 || open.length < 40).sort((a, b) => b[1].length - a[1].length).map(([dong, p]) => [dong, p.reduce((s, v) => s + v[0], 0) / p.length, p.reduce((s, v) => s + v[1], 0) / p.length - 9])
-    .filter(([dong, x, y]) => { const w = dong.length * 6; if (x < w || x > W - w || y < 14 || y > H - 24 || placed.some(([a, b, c]) => Math.abs(a - x) < c + w && Math.abs(b - y) < 15)) return false; placed.push([x, y, w]); return placed.length <= 14; });
+    .filter(([dong, x, y]) => { const w = dong.length * 6; if (x < w || x > W - w || y < 14 || y > H - 24 || shut.some(([a, b]) => Math.abs(a - x) < 60 && Math.abs(b + 8 - y) < 26) || placed.some(([a, b, c]) => Math.abs(a - x) < c + w && Math.abs(b - y) < 15)) return false; placed.push([x, y, w]); return placed.length <= 14; });
   const bar = [0.2, 0.5, 1, 2, 5, 10].findLast((km) => km * 1000 * scale <= 90) ?? 0.2;
   const dot = (r, cls, radius) => { const p = at(r[X], r[Y]); return seen(p) ? `<circle class="${cls}" cx="${p[0]}" cy="${p[1]}" r="${radius}"><title>${esc(r[NAME])}</title></circle>` : ''; };
   const here = me && at(...me);
   return `<figure class="map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)} 동물병원 위치. 영업 중 ${open.length}곳">
 ${open.filter((r) => !named.has(r)).map((r) => dot(r, 'other', 2.6)).join('')}
 ${[...named].map((r) => dot(r, 'named', 5)).join('')}
+<g class="dong">${words.map(([dong, x, y]) => `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}">${esc(dong)}</text>`).join('')}</g>
 ${named.size < 4 ? [...named].map((r) => { const p = at(r[X], r[Y]); return seen(p) && !marks.some(({ j }) => j.state === 'closed' && Math.hypot(at(j.row[X], j.row[Y])[0] - p[0], at(j.row[X], j.row[Y])[1] - p[1]) < 14) ? `<text class="name" x="${p[0]}" y="${p[1] - 10}">${esc(r[NAME])}</text>` : ''; }).join('') : ''}
 ${marks.filter(({ j }) => j.state === 'closed').map(({ name, j }) => { const [x, y] = at(j.row[X], j.row[Y]); return seen([x, y]) ? `<g class="gone" transform="translate(${x} ${y})"><title>${esc(name)}, 폐업</title><path d="M-6-6 6 6M6-6-6 6"/><text y="19">${esc(name)}</text></g>` : ''; }).join('')}
-<g class="dong">${words.map(([dong, x, y]) => `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}">${esc(dong)}</text>`).join('')}</g>
 ${here && seen(here) ? `<g class="me" transform="translate(${here[0]} ${here[1]})"><circle r="7"/><text y="-11">내 위치</text></g>` : ''}
 <path class="bar" d="M14 ${H - 12}h${(bar * 1000 * scale).toFixed(1)}"/><text class="bar-text" x="14" y="${H - 17}">${bar < 1 ? `${bar * 1000}m` : `${bar}km`}</text>
 </svg><figcaption><span class="k named">AI가 답한 곳</span><span class="k other">AI가 말하지 않은 영업 중인 곳</span><span class="k gone">폐업한 곳</span></figcaption></figure>`;
 }
+
+/** 붙여 넣은 답을 그대로 보여 주되 병원 이름마다 확인한 결과를 찍는다. */
+export function stamped(text, judged, region = null) {
+  const spots = judged.flatMap(({ name, j }) => { const out = []; const re = new RegExp(whereIs(name, region).source, 'gi'); for (const m of text.matchAll(re)) out.push({ at: m.index, end: m.index + m[0].length, j }); return out; })
+    .sort((a, b) => a.at - b.at || b.end - a.end).filter((s, i, all) => !all.slice(0, i).some((p) => p.end > s.at));
+  let last = 0; let html = '';
+  for (const { at, end, j } of spots) {
+    const note = j.state === 'closed' ? `${showDate(j.row[CLOSED])} 폐업` : LABEL[j.state];
+    html += `${esc(text.slice(last, at))}<mark class="${j.state}">${esc(text.slice(at, end))}<b>${note}</b></mark>`;
+    last = end;
+  }
+  return (html + esc(text.slice(last))).replace(/\n{2,}/g, '\n\n');
+}
+/** 가족에게 보내거나 AI에게 다시 물을 때 붙일 글. */
+export const report = (judged, region, updated) => [`${region} 동물병원, 인허가 기록(${updated})으로 확인`, ...judged.map(({ name, j }) => { const t = goTo(j); const gone = j.state === 'closed' || j.state === 'paused'; return `- ${name}: ${explain(name, j, region)}${gone && !j.next && t ? ` 가까운 영업 중 병원은 ${t[NAME]}입니다.` : ''}${t?.[PHONE] ? ` (${t[NAME]} ${showPhone(t[PHONE])})` : ''}`; }), '밤에 문을 여는지는 전화로 확인하세요.'].join('\n');
