@@ -19,8 +19,8 @@ const shortPlace = (address) => { const p = placeOf(address); return p.sigungu |
 
 export function explain(name, j, regionLabel) {
   const { row } = j;
-  if (j.state === 'open') return `${sayDate(row[LICENSED])}에 인허가를 받아 지금도 영업 중으로 올라 있습니다.`;
-  if (j.state === 'closed') return `${sayDate(row[CLOSED])}에 폐업 신고된 곳입니다.${j.next ? ` 같은 건물에서 지금은 ${iga(j.next[NAME])} 영업 중입니다.` : ''}`;
+  if (j.state === 'open') return `${sayDate(row[LICENSED])}에 인허가를 받아 영업 중입니다.`;
+  if (j.state === 'closed') return `${sayDate(row[CLOSED])}에 폐업했습니다.${j.next ? ` 지금 그 건물에는 ${iga(j.next[NAME])} 있습니다.` : ''}`;
   if (j.state === 'paused') return `인허가 기록에 ${row[STATUS] === 2 ? '휴업' : '인허가 취소·말소'} 상태로 올라 있습니다.`;
   if (j.state === 'renamed') return `이 이름은 ${sayDate(j.old[CLOSED])}에 폐업 처리됐고, 지금은 이름이 비슷한 ${iga(row[NAME])} 영업 중입니다.`;
   if (j.state === 'far') return `${regionLabel} 기록에는 영업 중인 곳이 없습니다. 같은 이름이 ${shortPlace(row[ADDRESS])}에서 영업 중입니다.`;
@@ -48,8 +48,8 @@ export function resultRow(name, j, { region, root, week, ai = null, tag = 'h3', 
 <div><${tag}>${gone ? `<s>${title}</s>` : title}</${tag}>
 <p>${esc(explain(name, j, region))}</p>
 ${address ? `<p class="where">${esc(address)}${km === null ? '' : ` <b>${kmText(km)}</b>`}</p>` : ''}
-${ai ? `<p class="ai">${dayText(week)} 주에 AI ${ai.total}곳 중 ${ai.count}곳이 답한 이름. <a href="${esc(entityUrl(ai.slug))}">GenRank.com 기록</a></p>` : ''}
-${target ? `${gone ? `<p class="next">${j.next ? '그 자리의 병원' : `가장 가까운 영업 중 병원(${kmText(j.close.km)})`}: <b>${esc(target[NAME])}</b></p>` : ''}${actions(target)}` : j.state === 'unknown' || gone ? `<p class="do"><a href="${esc(findLink(name, region))}">지도에서 찾기</a></p>` : ''}
+${ai ? `<p class="ai"><a href="${esc(entityUrl(ai.slug))}">AI ${ai.total}곳 중 ${ai.count}곳이 추천</a>, GenRank.com ${dayText(week)} 주</p>` : ''}
+${target ? `${gone ? `${j.next ? '' : `<p class="next">가장 가까운 영업 중 병원(${kmText(j.close.km)}): <b>${esc(target[NAME])}</b></p>`}` : ''}${actions(target)}` : j.state === 'unknown' || gone ? `<p class="do"><a href="${esc(findLink(name, region))}">지도에서 찾기</a></p>` : ''}
 </div></li>`;
 }
 
@@ -64,7 +64,7 @@ export function summary(judged) {
 }
 
 /** 인허가 좌표로 그린 동네 지도. 바탕 지도 없이 주소의 동 이름을 병원들의 가운데에 적는다. */
-export function mapSvg(rows, judged, label, me = null) {
+export function mapSvg(rows, judged, label, { me = null, question = null, week = null } = {}) {
   const open = rows.filter((r) => r[STATUS] === 0 && r[X]);
   if (open.length < 3) return '';
   const sorted = (i) => open.map((r) => r[i]).sort((a, b) => a - b);
@@ -97,7 +97,7 @@ ${named.size < 4 ? [...named].map((r) => { const p = at(r[X], r[Y]); return seen
 ${marks.filter(({ j }) => j.state === 'closed').map(({ name, j }) => { const [x, y] = at(j.row[X], j.row[Y]); return seen([x, y]) ? `<g class="gone" transform="translate(${x} ${y})"><title>${esc(name)}, 폐업</title><path d="M-6-6 6 6M6-6-6 6"/><text y="19">${esc(name)}</text></g>` : ''; }).join('')}
 ${here && seen(here) ? `<g class="me" transform="translate(${here[0]} ${here[1]})"><circle r="7"/><text y="-11">내 위치</text></g>` : ''}
 <path class="bar" d="M14 ${H - 12}h${(bar * 1000 * scale).toFixed(1)}"/><text class="bar-text" x="14" y="${H - 17}">${bar < 1 ? `${bar * 1000}m` : `${bar}km`}</text>
-</svg><figcaption><span class="k named">AI가 답한 곳</span><span class="k other">AI가 말하지 않은 영업 중인 곳</span><span class="k gone">폐업한 곳</span></figcaption></figure>`;
+</svg><figcaption><span class="k named">${question ? `<a href="${esc(question)}">AI가 답한 곳</a>(${dayText(week)} 주)` : '확인한 곳'}</span><span class="k other">그 밖에 영업 중인 곳</span><span class="k gone">폐업한 곳</span></figcaption></figure>`;
 }
 
 /** 붙여 넣은 답을 그대로 보여 주되 병원 이름마다 확인한 결과를 찍는다. */

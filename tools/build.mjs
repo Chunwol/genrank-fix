@@ -171,7 +171,7 @@ await page('', {
 <h2 id="results-title" tabindex="-1">${esc(sampleRegion.label)}, 병원 이름 ${sampleJudged.length}개를 확인했습니다</h2>
 <p id="results-sum" class="sum">${summary(sampleJudged)}</p>
 <ul id="rows" class="rows">${sampleJudged.map(({ name, j }) => { const hit = namedOf(sampleRegion)[nameKey(name)]; return resultRow(name, j, { region: sampleRegion.label, root, week, ai: hit ? { count: hit[0], total: sampleRegion.asked, slug: hit[1] } : null }); }).join('')}</ul>
-<div id="map">${mapSvg(sampleRegion.local, sampleJudged, sampleRegion.label)}</div>
+<div id="map">${mapSvg(sampleRegion.local, sampleJudged, sampleRegion.label, { question: questionUrl(sampleRegion.question.slug), week })}</div>
 <p id="from" class="source">AI 답변: <a href="${questionUrl(sampleRegion.question.slug)}">GenRank.com "${esc(sampleRegion.question.text)}"</a>, ${dayText(week)} 주 측정. 영업 상태: <a href="${register.url}">행정안전부 인허가 기록</a>, ${showDate(register.updated)}까지.</p>
 </section>
 <section id="answer-check"><h2>받은 답에 표시했습니다</h2><div id="stamped" class="stamped">${stamped(sampleText, sampleJudged, sampleRegion.area)}</div><p class="go"><button type="button" id="copy" data-text="${esc(homeText)}" hidden>확인한 결과 복사</button></p><p class="hint">가족에게 보내거나, AI에게 다시 물을 때 함께 붙여 넣으세요.</p></section>
@@ -231,7 +231,7 @@ for (const r of regions) {
 <p class="lead">"${esc(r.question.text)}"라고 물었을 때 AI ${r.asked}곳이 답한 이름 ${r.judged.length}개를 확인했습니다. ${summary(r.judged)}</p>
 <p><button type="button" id="share" hidden>이 결과 보내기</button></p>
 <div class="desk wide"><section><h2>${bad.length ? '문 닫은 곳부터 보세요' : '추천된 병원'}</h2><ul class="rows">${r.judged.map((x) => resultRow(x.name, x.j, { region: r.label, root, week, ai: aiOf(x, r) })).join('')}</ul></section>
-<aside>${mapSvg(r.local, r.judged, r.label)}${source(r)}
+<aside>${mapSvg(r.local, r.judged, r.label, { question: questionUrl(r.question.slug), week })}${source(r)}
 <h2>지난주와 달라진 점</h2>${r.dropped === null ? '<p>지난주 측정이 없어 비교하지 못했습니다.</p>' : `<p>${fresh.length ? `새로 나온 이름은 ${fresh.slice(0, 6).map((x) => esc(x.name)).join(', ')}${fresh.length > 6 ? ` 등 ${fresh.length}곳` : ''}입니다.` : '새로 나온 이름이 없습니다.'} ${dropped.length ? `이번 주에는 ${dropped.slice(0, 6).map(esc).join(', ')}${dropped.length > 6 ? ` 등 ${dropped.length}곳` : ''}이 빠졌습니다.` : '빠진 이름도 없습니다.'}</p>`}<p>다음 측정은 ${dayText(nextWeek)} 일요일입니다.</p>
 <h2>최근 석 달 사이</h2><p>${opened.length ? `새로 문을 연 곳 ${opened.length}곳` : '새로 문을 연 곳은 없습니다'}${opened.length ? '입니다' : ''}.</p>${opened.length ? list(opened, LICENSED) : ''}<p>${shut.length ? `문을 닫은 곳 ${shut.length}곳입니다.` : '문을 닫은 곳은 없습니다.'}</p>${shut.length ? list(shut, CLOSED) : ''}</aside></div>
 ${quiet.length ? `<section><h2>AI가 말하지 않은 영업 중인 병원 ${quiet.length}곳</h2><p>${esc(r.label)}에서 영업 중인 동물병원 ${r.live.length}곳 가운데 이번 주 AI의 답에 나오지 않은 곳입니다.</p><details><summary>이름과 주소 보기</summary>${list(quiet)}</details></section>` : ''}`,

@@ -74,8 +74,8 @@ async function check() {
       const km = (j) => (me && j.row?.[X] && ['open', 'similar', 'renamed', 'far'].includes(j.state) ? Math.hypot(j.row[X] - me[0], j.row[Y] - me[1]) / 1000 : null);
       $('rows').innerHTML = names.length ? judged.map(({ name, j }) => { const hit = measured[nameKey(name)]; return resultRow(name, j, { region: region.label, root, week: index.week, km: km(j), ai: hit ? { count: hit[0], total: index.asked, slug: hit[1] } : null }); }).join('')
         : live.slice(0, 8).map((row) => resultRow(row[NAME], { state: 'open', row }, { region: region.label, root, week: index.week })).join('');
-      $('from').innerHTML = `이 글은 기기 밖으로 보내지 않고 화면에서만 맞춰 봤습니다. 인허가 기록은 행정안전부 자료(${esc(index.updated)}까지)입니다.${Object.keys(measured).length ? ` AI 언급은 <a href="${index.areas.find((a) => a.sido === region.sido && a.sigungu === region.sigungu).url}">GenRank.com 질문</a>, ${dayText(index.week)} 주 측정입니다.` : ''}`;
-      $('map').innerHTML = mapSvg(local, judged, region.label, me);
+      $('from').innerHTML = `이 글은 기기 밖으로 보내지 않고 화면에서만 맞춰 봤습니다. 인허가 기록은 행정안전부 자료(${esc(index.updated)}까지)입니다.${Object.keys(measured).length ? ` AI 언급은 <a href="${index.areas.find((a) => a.sido === region.sido && a.sigungu === region.sigungu).url}">GenRank.com 질문</a>, ${dayText(index.week)} 주 측정입니다.` : ` 이 지역은 GenRank.com이 매주 묻는 지역이 아니어서 AI 언급 횟수가 없습니다. 측정하는 지역은 <a href="https://www.genrank.com/ko-kr/c/services-pets-vets">GenRank.com 동물병원 카테고리</a>에서 볼 수 있습니다.`}`;
+      $('map').innerHTML = mapSvg(local, judged, region.label, { me });
       $('answer-check').hidden = !names.length;
       $('stamped').innerHTML = stamped(text, judged, region);
       copyText = report(judged, region.label, index.updated);
