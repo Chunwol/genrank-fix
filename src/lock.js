@@ -1,6 +1,6 @@
 // 잠금화면 한 장. 어떤 병원 세 곳을 넣을지 고르고, 밤길 표지판으로 그린다.
 // 그림은 도형 목록(scene) 하나에서 나온다. 화면은 toSvg로, 저장하는 이미지는 toCanvas로 그려 둘이 어긋나지 않는다.
-import { ADDRESS, CLOSED, NAME, PHONE, STATUS, X, Y, forPets, judge, rowsIn, showPhone } from './match.js';
+import { ADDRESS, CLOSED, NAME, PHONE, STATUS, X, Y, forPets, judge, placeOf, rowsIn, showPhone } from './match.js';
 
 export const SLOTS = 3;
 export const W = 390, H = 844;
@@ -9,24 +9,33 @@ const holds = (list, row) => list.some((x) => sameRow(x.row, row));
 export const around = (name) => /24\s*시|24h/i.test(name);
 
 /**
- * 잠금화면에 넣을 후보를 순서대로 돌려준다. named: [{ name, count, slug, roads }] 는 이번 주 AI의 답에 나온 이름.
+ * 잠금화면에 넣을 후보를 순서대로 돌려준다. named: [{ name, count, slug, roads, asked }] 는 이번 주 AI의 답에 나온 이름.
+ * asked는 그 이름이 나온 질문의 지역이다. 이웃 지역이나 시도 전체를 물은 답에서 온 이름도 고른 지역 안에 있을 때만 쓴다.
  * 영업 중이고 전화번호가 있는 곳만 남긴다. 이름에 "24시"가 있는 곳, 답한 AI가 많은 곳 순서다. 위치(me)를 알면 가까운 곳이 먼저다.
  */
 export function candidates(rows, region, named = [], me = null) {
   const list = []; const out = [];
+  const local = new Set(rowsIn(rows, region));
   const usable = (row) => row[STATUS] === 0 && row[PHONE] && forPets(row);
-  for (const { name, count, slug, roads = [] } of named) {
-    const j = judge(name, rows, region, roads);
-    if (j.state === 'closed' || j.state === 'paused') { out.push({ name, count, slug, row: j.row }); continue; }
+  for (const { name, count, slug, roads = [], asked = region } of named) {
+    const j = judge(name, rows, asked, roads);
+    if (!j.row || !(me && j.state === 'open') && !local.has(j.row)) continue;
+    if (j.state === 'closed' || j.state === 'paused') { if (!holds(out, j.row)) out.push({ name, count, slug, row: j.row }); continue; }
     if (!['open', 'renamed'].includes(j.state) || !usable(j.row) || holds(list, j.row)) continue;
     list.push({ row: j.row, count, slug, all: around(name) || around(j.row[NAME]) });
   }
-  for (const row of me ? rows : rowsIn(rows, region)) if (usable(row) && !holds(list, row)) list.push({ row, count: 0, slug: null, all: around(row[NAME]) });
+  for (const row of me ? rows : local) if (usable(row) && !holds(list, row)) list.push({ row, count: 0, slug: null, all: around(row[NAME]) });
   const far = ({ row }) => (row[X] ? Math.hypot(row[X] - me[0], row[Y] - me[1]) / 1000 : 999);
   // 위치를 알 때: "24시" 병원은 15km까지 더 가도 앞에 둔다.
   const cost = (c) => far(c) + (c.all ? 0 : 15);
   list.sort(me ? (a, b) => cost(a) - cost(b) : (a, b) => b.all - a.all || b.count - a.count);
-  return { list: me ? list.slice(0, 40).map((c) => ({ ...c, km: far(c) })) : list, out };
+  if (me) return { list: list.slice(0, 40).map((c) => ({ ...c, km: far(c) })), out };
+  // 병원이 적은 군에서도 세 칸을 채우도록, 같은 시도에서 가장 가까운 이웃 지역 병원을 뒤에 붙인다.
+  const spots = [...local].filter((r) => r[X]);
+  if (!spots.length) return { list, out };
+  const [cx, cy] = [X, Y].map((i) => spots.reduce((sum, r) => sum + r[i], 0) / spots.length);
+  const away = rows.filter((r) => usable(r) && r[X] && !local.has(r)).map((row) => ({ row, d: Math.hypot(row[X] - cx, row[Y] - cy) })).sort((a, b) => a.d - b.d).slice(0, 10);
+  return { list: [...list, ...away.map(({ row }) => ({ row, count: 0, slug: null, all: around(row[NAME]), away: placeOf(row[ADDRESS]).sigungu }))], out };
 }
 
 /** 밤 진료를 전화로 확인한 곳을 늦게까지 보는 순서로 맨 위에, 직접 고른 곳을 그다음에 넣고, 빈 칸은 후보로 채운다. 뺀 곳은 다시 넣지 않는다. */

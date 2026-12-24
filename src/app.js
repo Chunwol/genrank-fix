@@ -71,7 +71,9 @@ function regionFrom(text) {
 
 const areaNow = (region) => index.areas.find((a) => a.sido === region.sido && a.sigungu === region.sigungu);
 const byState = (a, b) => ORDER.indexOf(a.j.state) - ORDER.indexOf(b.j.state);
-const namedIn = (area) => Object.values(area?.named ?? {}).map(([count, slug, name, roads]) => ({ count, slug, name, roads }));
+const namedIn = (area) => Object.values(area?.named ?? {}).map(([count, slug, name, roads]) => ({ count, slug, name, roads, asked: area }));
+/** 고른 지역을 물은 답이 먼저, 그다음은 같은 시도를 통째로 물은 답. 내 위치로 찾을 때는 같은 시도의 다른 지역 답도 쓴다. */
+const namedFor = (region) => [areaNow(region), ...index.areas.filter((a) => a.named && a.sido === region.sido && (me || !a.sigungu))].flatMap(namedIn);
 
 // ---- 잠금화면
 let slots = [];
@@ -85,8 +87,9 @@ async function draw() {
     await getIndex();
     const region = chosen();
     const area = areaNow(region);
+    const whole = index.areas.find((a) => a.sido === region.sido && !a.sigungu);
     const rows = await getRows(region.sido);
-    const found = candidates(rows, region, namedIn(area), me);
+    const found = candidates(rows, region, namedFor(region), me);
     // 골라 둔 병원이 새 기록에서 영업 중이 아니면 빼고 다음 병원을 넣는다.
     const stale = here(region).keep.filter((k) => rows.find((r) => sameRow(r, k.row))?.[STATUS] !== 0);
     return () => {
@@ -102,7 +105,7 @@ async function draw() {
       $('why').innerHTML = [...gone.map((g) => whyRow({ ...g, state: 'closed' }, { root, asked: index.asked })), ...slots.map((s) => whyRow({ ...s, name: s.row[NAME], state: 'open' }, { root, asked: index.asked })),
         ...mine.map((d) => whyRow({ row: d.row, name: d.row[NAME], state: 'dropped', why: d.why, on: d.on }, { root, asked: index.asked }))].join('');
       $('basis').innerHTML = area?.named ? `AI의 답: <a href="${area.url}">GenRank.com "${esc(area.ask)}"</a>, ${dayText(index.week)} 주. <a href="${root}${esc(area.page)}">AI가 답한 ${esc(region.label)} 병원 ${Object.keys(area.named).length}곳 모두 보기</a>`
-        : `${esc(eun(region.label))} <a href="https://www.genrank.com/ko-kr/c/services-pets-vets">GenRank.com이 매주 묻는 지역</a>이 아니어서 인허가 기록만으로 골랐습니다.`;
+        : `${esc(eun(region.label))} <a href="https://www.genrank.com/ko-kr/c/services-pets-vets">GenRank.com이 매주 묻는 지역</a>이 아니어서 ${whole?.named ? `<a href="${whole.url}">"${esc(whole.ask)}"</a>의 답(${dayText(index.week)} 주)과 ` : ''}인허가 기록으로 골랐습니다.`;
       say(slots.length < SLOTS ? SAY.noMore : '');
       markKept();
       checkSaved();
@@ -232,6 +235,7 @@ async function check() {
     const before = $('region').value;
     if (!picked) regionFrom(text);
     const region = chosen();
+    const whole = index.areas.find((a) => a.sido === region.sido && !a.sigungu);
     const rows = await getRows(region.sido);
     const found = namesIn(text, rows, region);
     // "세인트필립"처럼 이름 일부만 짧게 적었을 때는 그 말이 든 병원을 이 지역에서 먼저 찾는다.

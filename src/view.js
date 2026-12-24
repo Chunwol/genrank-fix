@@ -122,10 +122,10 @@ export const report = (judged, region, updated) => [`${region} 동물병원, 인
 
 const DROPPED = { day: '낮에만 진료', silent: '전화를 받지 않음', mine: '직접 뺐음', closed: '새 기록에서 영업 중이 아님' };
 /** 잠금화면에 넣은 까닭, 뺀 까닭 한 줄. */
-export function whyRow({ name, row, state, count = 0, slug = null, why = '', on = null, km = null, all = false }, { root, asked }) {
+export function whyRow({ name, row, state, count = 0, slug = null, why = '', on = null, km = null, all = false, away = '' }, { root, asked }) {
   const said = slug ? `<a href="${esc(entityUrl(slug))}">AI ${asked}곳 중 ${count}곳이 답함</a>` : 'AI의 답에는 없던 곳';
   const title = slug ? `<a href="${root}h/${encodeURIComponent(slug)}/">${esc(name)}</a>` : esc(name);
   if (state === 'closed') return `<li class="out"><b><s>${title}</s></b><span class="tag">${row[CLOSED] ? `${showDate(row[CLOSED])} 폐업` : '영업 안 함'}</span><span>${said}</span></li>`;
   if (state === 'dropped') return `<li class="out"><b><s>${title}</s></b><span>${DROPPED[why]}${on ? `, ${dayText(on)} 확인` : ''}</span><button type="button" data-back="${esc(JSON.stringify(row))}">되돌리기</button></li>`;
-  return `<li><b>${title}</b><span>${sayDate(row[LICENSED])} 인허가, 영업 중${all ? ', 이름에 24시' : ''}${km === null ? '' : `, ${kmText(km)}`}</span><span>${said}, <a href="${esc(mapLink(row[NAME], row[ADDRESS]))}">지도</a></span></li>`;
+  return `<li><b>${title}</b><span>${sayDate(row[LICENSED])} 인허가, 영업 중${all ? ', 이름에 24시' : ''}${away ? `, 가까운 ${esc(away)}에 있음` : ''}${km === null ? '' : `, ${kmText(km)}`}</span><span>${said}, <a href="${esc(mapLink(row[NAME], row[ADDRESS]))}">지도</a></span></li>`;
 }

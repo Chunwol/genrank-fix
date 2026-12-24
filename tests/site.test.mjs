@@ -108,11 +108,13 @@ test('붙여 넣은 답에 결과를 찍고 태그는 글자로 남긴다', () =
   assert.match(html, /^&#60;b&#62;<mark class="closed">가나 동물병원<b>2024\. 1\. 1 폐업<\/b><\/mark>/);
 });
 test('밖에서 온 이상한 주소나 날짜는 만들기 전에 멈춘다', () => {
-  const good = { week: '2026-12-20', previous: '2026-12-13', category: { key: 'a-b' }, models: [{}], regions: [{ slug: 'busan', asked: 6, question: { slug: 'x--busan' }, names: [{ slug: '가나-busan', name: '가나', mentions: 1, ai: [0] }] }], questions: [] };
+  const good = { week: '2026-12-20', previous: '2026-12-13', category: { key: 'a-b' }, models: [{ name: 'A' }], phones: [[2, 1]], regions: [{ slug: 'busan', asked: 6, question: { slug: 'x--busan' }, names: [{ slug: '가나-busan', name: '가나', mentions: 1, ai: [0] }] }], questions: [] };
   assert.doesNotThrow(() => checkAnswers(good));
   for (const slug of ['../x', 'a/b', '"><script>', '..']) assert.throws(() => checkAnswers({ ...good, regions: [{ ...good.regions[0], slug }] }));
   assert.throws(() => checkAnswers({ ...good, regions: [{ ...good.regions[0], names: [{ slug: '../../a', name: 'a', mentions: 1, ai: [0] }] }] }));
   assert.throws(() => checkAnswers({ ...good, week: '<b>' }));
+  assert.throws(() => checkAnswers({ ...good, models: [{ name: '<img src=x>' }] }));
+  for (const phones of [undefined, [], [['<b>', 1]], [[1, 2]]]) assert.throws(() => checkAnswers({ ...good, phones }));
 });
 test('다음 병원의 주소를 앞 병원의 주소로 읽지 않는다', () => {
   const text = '1. 가나동물병원: 친절해요\n2. 다라동물병원 - 나로 3 근처';

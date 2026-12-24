@@ -6,6 +6,8 @@ const need = (ok, what) => { if (!ok) throw new Error(`받은 자료의 모양�
 export function checkAnswers(data) {
   need(DATE.test(data.week) && DATE.test(data.previous), '측정 주');
   need(/^[a-z0-9-]+$/.test(data.category.key), '카테고리');
+  need(data.models.every((m) => typeof m.name === 'string' && !/[<>"]/.test(m.name)), 'AI 이름');
+  need(Array.isArray(data.phones) && data.phones.length === data.models.length && data.phones.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger) && p[1] <= p[0]), '전화번호 수');
   const names = (list, where) => {
     for (const n of list) {
       need(SLUG.test(n.slug), `${where} 이름 주소 ${n.slug}`);

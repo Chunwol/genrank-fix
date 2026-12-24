@@ -11,8 +11,16 @@ const rows = [row('리본동물의료센터', { status: 1 }), row('다온동물�
 
 test('폐업한 곳, 전화번호 없는 곳, 가축 병원은 잠금화면에 넣지 않는다', () => {
   const { list, out } = candidates(rows, area, [said('리본동물의료센터', 2), said('품속동물병원', 5), said('다온동물의료센터', 4), said('번호없는동물병원', 6), said('춘천축협동물병원', 6)]);
-  assert.deepEqual(names(list), ['봄24시동물병원', '품속동물병원', '다온동물의료센터']);
+  assert.deepEqual(names(list), ['봄24시동물병원', '품속동물병원', '다온동물의료센터', '바다동물병원']);
+  assert.equal(list.at(-1).away, '속초시');
   assert.deepEqual(out.map((o) => o.name), ['리본동물의료센터']);
+});
+test('다른 지역을 물은 답의 이름은 고른 지역 안에 있을 때만 넣는다', () => {
+  const whole = { sido: '강원특별자치도', sigungu: '' };
+  const named = ['바다동물병원', '품속동물병원'].map((n) => ({ ...said(n, 3), asked: whole }));
+  const { list } = candidates(rows, area, named);
+  assert.equal(list.find((c) => c.row[0] === '품속동물병원').count, 3);
+  assert.equal(list.find((c) => c.row[0] === '바다동물병원').count, 0);
 });
 test('위치를 알면 가까운 곳이 먼저이고, 24시 병원은 15km까지 앞선다', () => {
   assert.deepEqual(names(candidates(rows, area, [], [1000, 1000]).list).slice(0, 1), ['봄24시동물병원']);
@@ -22,9 +30,9 @@ test('위치를 알면 가까운 곳이 먼저이고, 24시 병원은 15km까지
 test('밤 진료를 확인한 곳이 맨 위로 가고, 뺀 곳은 다음 병원으로 바뀐다', () => {
   const { list } = candidates(rows, area);
   const card = { ...emptyCard(), keep: [{ row: rows[2], night: 23, on: '2026-12-24' }], drop: [{ row: rows[3], why: 'day', on: '2026-12-24' }] };
-  assert.deepEqual(names(slotsOf(card, list)), ['품속동물병원', '다온동물의료센터']);
+  assert.deepEqual(names(slotsOf(card, list)), ['품속동물병원', '다온동물의료센터', '바다동물병원']);
   card.keep.push({ row: rows[1], night: 'all', on: '2026-12-24' });
-  assert.deepEqual(names(slotsOf(card, list)), ['다온동물의료센터', '품속동물병원']);
+  assert.deepEqual(names(slotsOf(card, list)), ['다온동물의료센터', '품속동물병원', '바다동물병원']);
   assert.deepEqual([nightText('all'), nightText(23), nightText(24), nightText(26)], ['밤새 진료', '밤 11시까지', '밤 12시까지', '새벽 2시까지']);
 });
 test('표지판에 번호를 적고, 밖에서 온 글자는 태그가 되지 않는다', () => {
