@@ -121,7 +121,10 @@ test('지역 없이 물은 이름이 여러 곳이면 한 곳으로 단정하지
   assert.deepEqual(judge('한빛동물병원', twins, nation), { state: 'many', count: 2 });
   assert.equal(judge('한빛동물병원 (수원)', twins, nation).row, twins[1]);
   assert.equal(judge('한빛동물병원', twins, nation, ['테헤란로1']).row, twins[0]);
-  assert.equal(judge('한빛동물병원', twins.slice(1), nation).state, 'open');
+  assert.deepEqual(judge('한빛동물병원', twins.slice(1), nation), { state: 'open', row: twins[1] });
+  const lost = [...twins[0]]; lost[1] = 1; lost[3] = '2026-01-01';
+  assert.equal(judge('한빛동물병원', [lost, twins[1]], nation).lost, 1);
+  assert.equal(judge('한빛동물병원', [lost, twins[1]], nation, ['정조로2']).lost, undefined);
 });
 
 test('대신 갈 병원으로 가축 병원이나 전화번호 없는 곳만 알려 주지 않는다', () => {

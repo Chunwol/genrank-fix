@@ -68,7 +68,9 @@ export function judge(name, rows, region, roads = []) {
   const [only, second] = twins.length > 1 ? [twins.filter(told), twins.filter((r) => hinted(name, r))].find((l) => l.length === 1) ?? twins : [];
   if (second) return { state: 'many', count: twins.length };
   const open = only ?? live.find(same) ?? live.find(branch);
-  if (open) return { state: 'open', row: open };
+  // 지역 없이 물었고 주소로 가려지지 않으면, 같은 이름으로 문 닫은 곳이 있다는 것도 알린다.
+  const lost = open && !region.sido && !only && !told(open) && !hinted(name, open) ? local.filter((r) => r[STATUS] === 1 && same(r) && building(r[ADDRESS]) !== building(open[ADDRESS])).length : 0;
+  if (open) return lost ? { state: 'open', row: open, lost } : { state: 'open', row: open };
 
   const gone = local.filter((r) => !isOpen(r) && same(r)).sort((a, b) => b[CLOSED].localeCompare(a[CLOSED]));
   const old = gone.find(told) ?? gone[0] ?? null;

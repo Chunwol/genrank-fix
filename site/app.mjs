@@ -68,13 +68,14 @@ function paint({ region, rows, judged, title, sum, text = '' }) {
   $('map').innerHTML = mapSvg(local, judged, region.label, { me, question: area?.url, week: index.week });
   $('answer-check').hidden = !(text && judged.length);
   if (text) $('stamped').innerHTML = stamped(text, judged, region);
+  if ($('sample')) $('sample').hidden = true;
   copyText = report(judged, region.label, index.updated);
   say('');
   readySaves();
 }
 
 async function check() {
-  const text = $('answer').value.trim();
+  const text = $('answer').value.replace(/\*\*|^#{1,6} /gm, '').trim();
   if (!text) { say('AI가 준 답이나 병원 이름을 넣어 주세요. 지역만 골라도 결과가 나옵니다.'); $('answer').focus(); return; }
   await withStatus(async () => {
     await getIndex();

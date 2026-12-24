@@ -19,7 +19,7 @@ const shortPlace = (address) => { const p = placeOf(address); return p.sigungu |
 
 export function explain(name, j, regionLabel) {
   const { row } = j;
-  if (j.state === 'open') return `${sayDate(row[LICENSED])}에 인허가를 받아 영업 중입니다.`;
+  if (j.state === 'open') return `${sayDate(row[LICENSED])}에 인허가를 받아 영업 중입니다.${j.lost ? ` 같은 이름으로 폐업한 곳도 ${j.lost}곳 있으니 답에 적힌 주소와 같은지 보세요.` : ''}`;
   if (j.state === 'closed') return `${sayDate(row[CLOSED])}에 폐업했습니다.${j.next ? ` 지금 그 건물에는 ${iga(j.next[NAME])} 있습니다.` : ''}`;
   if (j.state === 'paused') return `인허가 기록에 ${row[STATUS] === 2 ? '휴업' : '인허가 취소·말소'} 상태로 올라 있습니다.`;
   if (j.state === 'renamed') return `이 이름은 ${sayDate(j.old[CLOSED])}에 폐업 처리됐고, 지금은 이름이 비슷한 ${iga(row[NAME])} 영업 중입니다.`;
@@ -118,4 +118,4 @@ export function stamped(text, judged, region = null) {
   return (html + esc(text.slice(last))).replace(/\n{2,}/g, '\n\n');
 }
 /** 가족에게 보내거나 AI에게 다시 물을 때 붙일 글. */
-export const report = (judged, region, updated) => [`${region} 동물병원, 인허가 기록(${updated})으로 확인`, ...judged.map(({ name, j }) => { const t = goTo(j); const gone = j.state === 'closed' || j.state === 'paused'; return `- ${name}: ${explain(name, j, region)}${gone && !j.next && t ? ` 가까운 영업 중 병원은 ${t[NAME]}입니다.` : ''}${t?.[PHONE] ? ` (${t[NAME]} ${showPhone(t[PHONE])})` : ''}`; }), '밤에 문을 여는지는 전화로 확인하세요.'].join('\n');
+export const report = (judged, region, updated) => [`${region} 동물병원, 인허가 기록(${updated})으로 확인`, ...judged.map(({ name, j }) => { const t = goTo(j); const gone = j.state === 'closed' || j.state === 'paused'; return `- ${name}: ${explain(name, j, region)}${gone && t && t !== j.next ? ` 가까운 영업 중 병원은 ${t[NAME]}입니다.` : ''}${t?.[PHONE] ? ` (${t[NAME]} ${showPhone(t[PHONE])})` : ''}`; }), '밤에 문을 여는지는 전화로 확인하세요.'].join('\n');

@@ -3,7 +3,7 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { checkAnswers, checkRegister } from './check-data.mjs';
-import { ADDRESS, building, CLOSED, LICENSED, NAME, PHONE, STATUS, X, Y, areaOf, forPets, judge, nameKey, namesIn, near, placeOf, roadAfter, rowsIn, sayDate, showDate, showPhone } from '../site/match.mjs';
+import { ADDRESS, building, CLOSED, findLink, LICENSED, NAME, PHONE, STATUS, X, Y, areaOf, forPets, judge, nameKey, namesIn, near, placeOf, roadAfter, rowsIn, sayDate, showDate, showPhone } from '../site/match.mjs';
 import { GENRANK, LABEL, ORDER, actions, dayText, entityUrl, esc, eun, explain, goTo, instead, mapSvg, nearRow, questionUrl, report, resultRow, stamped, summary } from '../site/view.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -114,7 +114,7 @@ const finding = (x, root) => `<li class="row ${x.j.state}"><p class="stamp"><b>$
 <h3><a href="${root}h/${encodeURIComponent(x.n.slug)}/">${esc(x.name)}</a> <small>${regionLink(x.r, root)}</small></h3>
 <p>${esc(explain(x.name, x.j, x.r.label))}</p>
 ${(x.n.quotes ?? []).filter(([, q]) => q.length > 20).sort((a, b) => b[1].length - a[1].length).slice(0, 1).map(([i, q]) => `<blockquote>${esc(q.replace(/\s+([.,])/g, '$1'))}<cite>${esc(models[i].name)}의 답, ${dayText(week)} 주</cite></blockquote>`).join('')}
-<p class="ai">${dayText(week)} 주에 이 이름을 답한 AI: ${x.n.ai.map((i) => `${esc(models[i].name)}`).join(', ')}${x.j.address ? '. 답에 적힌 주소까지 폐업한 곳과 같습니다' : ''}. <a href="${questionUrl(x.r.question.slug)}">${dayText(week)} 주 답변 원문</a>, <a href="${entityUrl(x.n.slug)}">GenRank.com의 이 병원</a></p>${['closed', 'paused'].includes(x.j.state) ? instead(x.j) : goTo(x.j) ? actions(goTo(x.j), true) : ''}</div></li>`;
+<p class="ai">${dayText(week)} 주에 이 이름을 답한 AI: ${x.n.ai.map((i) => `${esc(models[i].name)}`).join(', ')}${x.j.address ? '. 답에 적힌 주소까지 폐업한 곳과 같습니다' : ''}. <a href="${questionUrl(x.r.question.slug)}">${dayText(week)} 주 답변 원문</a>, <a href="${entityUrl(x.n.slug)}">GenRank.com의 이 병원</a></p>${['closed', 'paused'].includes(x.j.state) ? instead(x.j) : goTo(x.j) ? actions(goTo(x.j), true) : ''}${goTo(x.j) ? '' : `<p class="do"><a href="${esc(findLink(x.name, x.r.label))}">지도에서 찾기</a></p>`}</div></li>`;
 
 // ---- 첫 화면
 const sampleRegion = regions.find((r) => r.slug === answers.sample.region);
@@ -159,7 +159,7 @@ await page('', {
 <textarea id="answer" rows="5" maxlength="20000" spellcheck="false" placeholder="ChatGPT나 네이버 AI의 답을 여기에 붙여 넣으세요"></textarea>
 <div class="go"><button class="main" type="submit">폐업했는지 확인</button></div>
 <p id="status" role="status"></p>
-<p class="hint">답이 없으면 지역만 고르세요. AI가 그 지역에서 답한 병원을 보여 드립니다. 전국 인허가 기록 ${register.rows.length.toLocaleString('ko')}건과 맞춥니다.</p>
+<p class="hint">답이 없으면 지역만 고르세요. AI가 그 지역에서 답한 병원을 보여 드리고, 다시 열면 그 지역부터 나옵니다. 전국 인허가 기록 ${register.rows.length.toLocaleString('ko')}건과 맞춥니다.</p>
 </form>
 <section id="results" aria-labelledby="results-title">
 <h2 id="results-title" tabindex="-1">예시: ${esc(models[answers.sample.model].name)}가 답한 ${esc(sampleRegion.label.replace(/시$/, ''))} 병원 ${sampleJudged.length}곳</h2>
@@ -168,7 +168,7 @@ await page('', {
 <div id="map">${mapSvg(sampleRegion.local, sampleJudged, sampleRegion.label, { question: questionUrl(sampleRegion.question.slug), week })}</div>
 <p id="from" class="source">AI 답변: <a href="${questionUrl(sampleRegion.question.slug)}">GenRank.com "${esc(sampleRegion.question.text)}"</a>, ${dayText(week)} 주 측정. 영업 상태: <a href="${register.url}">행정안전부 인허가 기록</a>, ${showDate(register.updated)}까지.</p>
 </section>
-<section id="answer-check"><h2>답에 표시하면 이렇습니다</h2><div id="stamped" class="stamped">${stamped(sampleText, sampleJudged, sampleRegion.area)}</div><p class="go"><button type="button" id="copy" data-text="${esc(homeText)}" hidden>확인한 결과 복사</button></p><p class="hint">가족에게 보내거나, AI에게 다시 물을 때 함께 붙여 넣으세요. 예시 원문: <a href="${questionUrl(sampleRegion.question.slug)}">GenRank.com "${esc(sampleRegion.question.text)}"</a>, ${dayText(week)} 주.</p></section>
+<section id="answer-check"><h2>답에 표시하면 이렇습니다</h2><div id="stamped" class="stamped">${stamped(sampleText, sampleJudged, sampleRegion.area)}</div><p class="go"><button type="button" id="copy" data-text="${esc(homeText)}" hidden>확인한 결과 복사</button></p><p class="hint">가족에게 보내거나, AI에게 다시 물을 때 함께 붙여 넣으세요. <span id="sample">예시 원문: <a href="${questionUrl(sampleRegion.question.slug)}">GenRank.com "${esc(sampleRegion.question.text)}"</a>, ${dayText(week)} 주.</span></p></section>
 </div>
 <noscript><p class="late">자바스크립트가 꺼져 있어 새 글은 확인할 수 없습니다. 아래 <a href="r/">지역별 결과</a>는 그대로 볼 수 있습니다.</p></noscript>
 <section id="near" hidden><h2>지금 위치에서 가까운 영업 중 병원</h2><p>인허가 기록에 영업 중으로 올라 있는 곳입니다. 지금 문을 열었는지는 전화로 확인하세요.</p><ul id="near-rows" class="rows"></ul></section>
@@ -183,7 +183,7 @@ await page('', {
 </section>
 <section><h2>지난주와 달라진 점</h2><p>${dayText(week)} 주에 새로 나온 병원 이름은 ${freshNames}개이고, 그중 ${freshClosed.length}곳은 이미 폐업한 곳입니다${freshClosed.length ? `(${freshClosed.slice(0, 4).map((x) => `<a href="${root}h/${encodeURIComponent(x.n.slug)}/">${esc(x.r.label)} ${esc(x.name.replace(/\s*\(.*\)/, ''))}</a> <a href="${entityUrl(x.n.slug)}">GenRank.com</a>`).join(', ')})` : ''}. 최근 30일 동안 전국에서 동물병원 ${month.opened}곳이 문을 열고 ${month.shut}곳이 닫았습니다. 다음 측정은 ${dayText(nextWeek)} 일요일입니다.</p>
 <p class="source">AI 답변: <a href="${GENRANK}/c/${answers.category.key}">GenRank.com 동물병원 카테고리</a>, ${dayText(answers.previous)} 주와 ${dayText(week)} 주. 개업과 폐업: <a href="${register.url}">행정안전부 인허가 기록</a>.</p></section>
-<section><h2>증상이나 상황으로 찾기</h2><p>지역을 정하지 않고 물었을 때 AI가 답한 병원입니다.</p><ul class="asks">${[night, ...questions.filter((q) => q !== night)].slice(0, 4).map((q) => `<li><a href="${root}${esc(q.path)}">${esc(q.text)}</a>${askNote(q)}</li>`).join('')}</ul><p><a class="more" href="${CATEGORY}">질문 ${questions.length}개 모두 보기</a></p></section>
+<section><h2>지역 없이 물었을 때</h2><p>지역을 정하지 않고 물었을 때 AI가 답한 병원입니다.</p><ul class="asks">${[night, ...questions.filter((q) => q !== night)].slice(0, 4).map((q) => `<li><a href="${root}${esc(q.path)}">${esc(q.text)}</a>${askNote(q)}</li>`).join('')}</ul><p><a class="more" href="${CATEGORY}">질문 ${questions.length}개 모두 보기</a></p></section>
 <section><h2>폐업한 병원이 답에 나온 지역</h2>${regionList(root, regions.filter((r) => r.judged.some((x) => ['closed', 'paused'].includes(x.j.state))))}<p><a class="more" href="r/">측정하는 지역 ${regions.length}곳 모두 보기</a></p></section>`,
 });
 
@@ -254,7 +254,7 @@ ${source(r)}`,
 
 // ---- 찾은 곳
 await page('found/', { title: `AI의 답에 나온 폐업 동물병원 ${closed.length}곳 | 가기 전에`, description: `${dayText(week)} 주에 AI가 답했지만 인허가 기록에는 폐업한 동물병원 ${closed.length}곳과 이름이 바뀐 ${renamed.length}곳입니다. 폐업일과 지금 영업 중인 곳을 함께 적었습니다.`,
-  body: (root) => `<h1>AI의 답에 나온 폐업 동물병원 ${closed.length}곳</h1><p class="lead">이름이 똑같고, 같은 지역에 영업 중인 비슷한 이름도 없을 때만 폐업으로 셌습니다. 새로 이전해 아직 기록에 오르지 않은 곳이 있을 수 있습니다.</p><p>이름으로 맞춘 것이 맞는지 주소로 다시 확인했습니다. AI가 주소까지 적은 영업 중 병원 ${addressed.length}곳 가운데 ${agreed}곳(${(agreed / addressed.length * 100).toFixed(1)}%)은 인허가 기록의 주소도 같았습니다. 나머지는 이전했거나 AI가 주소를 틀렸거나 다른 병원을 맞춘 경우입니다.</p><ul class="rows">${closed.map((x) => finding(x, root)).join('')}</ul>
+  body: (root) => `<h1>AI의 답에 나온 폐업 동물병원 ${closed.length}곳</h1><p class="lead">이름이 똑같고, 같은 지역에 영업 중인 비슷한 이름도 없을 때만 폐업으로 셌습니다. 새로 이전해 아직 기록에 오르지 않은 곳이 있을 수 있습니다.</p><p>폐업한 ${closed.length}곳 가운데 AI가 주소까지 적은 곳은 ${closed.filter((x) => x.n.roads.length).length}곳이고, 그중 ${closed.filter((x) => x.j.address).length}곳의 주소가 폐업 기록과 같았습니다. 나머지 ${closed.filter((x) => !x.n.roads.length).length}곳은 이름과 지역으로만 맞췄습니다. 영업 중으로 맞춘 곳도 주소로 다시 확인했습니다. AI가 주소까지 적은 영업 중 병원 ${addressed.length}곳 가운데 ${agreed}곳(${(agreed / addressed.length * 100).toFixed(1)}%)은 인허가 기록의 주소도 같았습니다. 나머지는 이전했거나 AI가 주소를 틀렸거나 다른 병원을 맞춘 경우입니다.</p><ul class="rows">${closed.map((x) => finding(x, root)).join('')}</ul>
 <h2>이름이 바뀐 ${renamed.length}곳</h2><ul class="rows">${renamed.map((x) => finding(x, root)).join('')}</ul>
 <h2>전국 질문에 나온 폐업 병원</h2>${nationClosed.length ? `<ul class="rows">${nationClosed.map((x) => finding(x, root)).join('')}</ul>` : `<p>지역을 정하지 않은 질문 ${questions.length}개의 답에는 폐업한 곳이 없었습니다.</p>`}
 <h2>물어본 지역에 없는 ${far.length}곳</h2><p>같은 이름이 같은 시도의 다른 시군구에서만 영업 중입니다. 가까운 옆 동네일 수도 있으니 주소를 보고 정하세요.</p><ul class="rows">${far.map((x) => finding(x, root)).join('')}</ul>` });
