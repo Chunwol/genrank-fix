@@ -233,7 +233,7 @@ $('save-exam').addEventListener('click', saveExam);
 $('trade').addEventListener('change', () => { if (mine) suggest(); drawExam(); });
 write(SAMPLE);
 render();
-fetch('demo/exams.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((data) => {
+fetch('exams.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((data) => {
   exams = data;
   $('trade').replaceChildren(...exams.map((e, i) => el('option', { value: i, textContent: e.label })));
   useSampleAnswers();

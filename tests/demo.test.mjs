@@ -33,7 +33,7 @@ test('사실이 비어 있으면 지어내지 않고 이유를 알린다', () =>
   assert.match(fix(state, inspect(state).findings.find((f) => f.id === 'title')).reason, /적어 주세요/);
 });
 test('체험 페이지 자신도 점검을 통과한다', async () => {
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../demo/index.html', import.meta.url), 'utf8');
   const r = auditSite({ robots: { found: false }, sitemap: null, pages: [{ path: 'index.html', html, isHome: true }], brand: 'genrank-fix' });
   assert.deepEqual(r.findings, []);
 });

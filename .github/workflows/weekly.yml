@@ -1,0 +1,36 @@
+# GenRank.com 한국 지수는 매주 일요일에 측정한다. 월요일과 화요일 아침에 새 주가 끝났는지 보고, 끝났으면 받아서 다시 만든다.
+# 저장소 비밀값 GENRANK_API_KEY가 필요하다: gh secret set GENRANK_API_KEY
+name: weekly
+on:
+  schedule:
+    - cron: '0 0 * * 1,2'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 새 주 답변 받기
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: |
+          if [ -z "$GENRANK_API_KEY" ]; then echo "::error::저장소 비밀값 GENRANK_API_KEY가 없어 갱신하지 못했습니다."; exit 1; fi
+          npm run weekly
+      - run: npm run build
+      - run: node --test tests/site.test.mjs
+      - name: 바뀐 답변 저장하고 배포
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data; then echo "바뀐 것이 없습니다."; exit 0; fi
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -m "이번 주 GenRank.com 답변으로 갱신" -- data
+          git push
+          gh workflow run pages.yml

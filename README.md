@@ -1,140 +1,97 @@
-# genrank-fix
+# 가기 전에
 
-**AI가 받는 질문에 우리 사이트가 답할 수 있는지 배포할 때마다 시험을 봅니다.**
+**AI가 알려준 동물병원이 아직 영업 중인지, 나서기 전에 확인합니다.**
 
-[GenRank.com](https://www.genrank.com/)은 매주 AI 6곳에 같은 질문을 합니다. genrank-fix는 그 질문을 시험 문제로, 내 사이트의 문장을 답으로 삼아 채점합니다. 개편하다가 답이 이미지로 바뀌거나 AI 검색의 크롤러가 막히면 PR에서 실패합니다. 답을 고치는 일은 에이전트 스킬이 합니다.
+밤에 강아지나 고양이가 갑자기 아파 ChatGPT에게 "근처 동물병원 추천해 줘"라고 물은 보호자가, 답을 들고 집을 나서기 직전에 여는 사이트입니다. 받은 답을 그대로 붙여 넣으면 전국 동물병원 인허가 기록 10,699건과 맞춰 폐업한 곳, 이름이 바뀐 곳, 다른 도시에 있는 곳을 가려냅니다. 영업 중인 곳은 바로 전화할 수 있습니다.
 
-**[설치 없이 체험하기](https://chunwol.github.io/genrank-fix/)** | [시연 영상 1분 35초](https://github.com/Chunwol/genrank-fix/releases/download/v0.4.0/genrank-fix-demo.mp4)
+**[바로 써 보기](https://chunwol.github.io/genrank-fix/)** | [춘천 결과](https://chunwol.github.io/genrank-fix/r/chuncheon/) | [AI가 추천한 폐업 병원](https://chunwol.github.io/genrank-fix/found/) | [AI별 비교](https://chunwol.github.io/genrank-fix/ai/)
 
-업종을 고르고 "내 사이트로 시험 보기"에 첫 화면 소스를 붙여 넣으면 내 사이트도 바로 채점합니다. 업종 11개의 실제 질문이 들어 있고, 붙여 넣은 코드는 브라우저 밖으로 나가지 않습니다.
+![컴퓨터에서 본 첫 화면](docs/img/home-pc.png)
 
-![체험 페이지 화면](demo/preview.png)
+<p><img src="docs/img/home-phone.png" width="270" alt="휴대폰 첫 화면. 표지판 모양 제목 아래에 지역과 AI의 답을 넣는 칸이 있다"> <img src="docs/img/result-phone.png" width="270" alt="휴대폰 결과 화면. 폐업 도장이 찍힌 병원과 대신 전화할 병원이 보인다"> <img src="docs/img/region-phone.png" width="270" alt="휴대폰 지역 화면. 동네 지도에 영업 중인 병원과 폐업한 병원이 찍혀 있다"></p>
 
-## 이런 식입니다
+## 데이터를 맞춰 보고 알게 된 것
 
-펜션 사이트에서 글을 배너 이미지로 바꾸는 PR을 올렸을 때:
+2026년 12월 20일 주에 [GenRank.com](https://www.genrank.com/ko-kr/c/services-pets-vets)이 AI 6곳에 62개 지역의 동물병원을 물어 받은 이름 1,257개를 행정안전부 인허가 기록(2026년 12월 23일까지)과 하나씩 맞췄습니다.
 
-```text
-점수 0 / 2
+- **AI가 추천한 12곳은 이미 폐업했습니다.** 익산 와우동물메디컬센터는 1월 13일에 폐업했는데 AI 3곳이 답했고, 그 건물에서는 지금 늘봄동물메디컬센터가 영업 중입니다.
+- **한 답 안에 폐업한 병원과 그 자리의 새 병원이 함께 나왔습니다.** GPT-6 Luna는 [춘천 질문](https://www.genrank.com/ko-kr/q/services-pets-vets--chuncheon)에 "남춘천새길 4"를 리본동물의료센터와 다온동물의료센터의 주소로 각각 적었습니다. 리본은 5월 31일에 폐업했습니다.
+- **영업 중인 병원 3,726곳 중 2,665곳은 어느 AI의 답에서도 확인되지 않았습니다.** 집 앞 병원이 답에 없다고 없는 병원은 아닙니다.
 
-1. 애견 동반 숙소 추천해 줘
-   X  "강아지와 함께 묵을 수 있고, 10kg 이하 두 마리까지 받습니다."
-...
-실패
-- 1번 답이 사이트에서 사라졌습니다
-```
+GenRank.com에는 영업 상태가 없고, 인허가 기록에는 AI의 답이 없습니다. 둘을 맞춰야 나오는 사실입니다. 숫자는 이 저장소가 계산한 값이며 GenRank.com의 순위가 아닙니다.
 
-채점은 문장이 크롤러가 읽는 HTML에 남아 있는지만 봅니다. AI를 부르지 않으므로 비용이 없고, 같은 코드에는 언제나 같은 점수가 나옵니다. 문장이 질문의 답이 되는지는 시험지를 만들 때 에이전트와 사람이 정합니다.
+## 할 수 있는 일
 
-## PR마다 채점하기
+- **붙여 넣어 확인.** 전국 어느 시군구든 됩니다. 글은 기기 밖으로 나가지 않습니다. 글에 적힌 도시로 지역을 자동으로 바꿉니다.
+- **내 위치로.** 휴대폰 위치에서 가까운 영업 중 병원 5곳을 거리순으로 보여 줍니다. 위치도 기기 안에서만 씁니다.
+- **전화, 지도, 연락처.** 결과에서 바로 전화하고, 연락처 파일을 받아 휴대폰에 넣어 둘 수 있습니다.
+- **저장한 병원 다시 확인.** 다시 열면 새 인허가 기록으로 아직 영업 중인지 봐 줍니다.
+- **매주 달라진 점.** 지역 화면에 지난주와 달라진 추천, 최근 석 달 사이 새로 열거나 닫은 병원이 나옵니다.
 
-에이전트에게 "genrank-fix로 시험지 만들어줘"라고 하면 `genrank.exam.json`이 생깁니다. 저장소에 넣고 빌드 다음에 추가합니다. API 키는 필요 없습니다.
+## 주소
 
-```yaml
-- uses: Chunwol/genrank-fix@v0.4.0
-  with:
-    site: dist        # 빌드된 HTML 폴더 또는 http://localhost:3000
-```
+| 화면 | 주소 | 이어지는 GenRank.com 페이지 |
+|---|---|---|
+| 지역 질문 62개 | `/r/chuncheon/` | 질문 `/ko-kr/q/…` |
+| 병원 1,257곳 | `/h/리본동물의료센터-chuncheon/` | 브랜드 `/ko-kr/e/…` |
+| AI 6곳 | `/ai/gpt-6-luna/` | 카테고리 `/ko-kr/c/services-pets-vets` |
+| 폐업·이름 바뀜·다른 지역 | `/found/` | 질문별 답변 원문 |
 
-동작하는 예시는 [examples/pension](examples/pension)과 이 저장소의 [test.yml](.github/workflows/test.yml)에 있습니다.
+모든 화면은 자바스크립트 없이도 결과와 측정 주, 출처 링크가 보이는 HTML입니다.
 
-## 하는 일
+## 어떻게 맞추나
 
-1. **AI의 답을 읽습니다.** GenRank.com API로 질문별 AI 언급 횟수, 카테고리 순위, 인용된 출처를 가져옵니다.
-2. **내 사이트와 잇습니다.** 사람들이 AI에게 하는 질문의 말이 내 사이트에 있는지, 언급이 적은 AI의 검색 크롤러가 막혀 있지 않은지 나란히 보여 줍니다.
-3. **소스를 고칩니다.** 크롤러 차단, noindex, 빈 본문, 제목, 구조화 데이터, 사이트맵을 고칩니다. 모르는 사실은 지어내지 않고 물어봅니다.
-4. **시험지로 남깁니다.** 고친 답이 다음 배포에서 사라지면 알려 줍니다.
+규칙은 [site/match.mjs](site/match.mjs)에 있고 빌드와 브라우저가 같은 파일을 씁니다. AI는 쓰지 않습니다.
 
-학습용 크롤러(GPTBot, ClaudeBot, Google-Extended) 차단은 운영자의 선택으로 보고 바꾸지 않습니다.
-
-## 시작하기
-
-**1. 설치.** Claude Code에 차례로 입력합니다.
-
-```text
-/plugin marketplace add Chunwol/genrank-fix
-/plugin install genrank-fix@genrank-fix
-```
-
-Codex, Cursor 등 다른 에이전트는 `npx skills add Chunwol/genrank-fix`로 설치합니다. Node.js 20.11 이상이 필요하고, 다른 패키지는 설치하지 않습니다.
-
-**2. 키 연결.** [무료 키](https://www.genrank.com/api-key)를 받고 에이전트에게 말하면 입력할 명령을 알려 줍니다. 키는 채팅이 아니라 내 터미널에 입력하고, 화면에 보이지 않습니다. 건너뛰어도 사이트 점검과 수정은 됩니다.
-
-```text
-genrank-fix 키 연결해줘
-```
-
-**3. 사용.** 사이트 프로젝트에서 말합니다.
-
-```text
-genrank-fix로 우리 사이트 고쳐줘. 이름은 예시펜션이야.
-genrank-fix로 점검하고 고치는 법만 알려줘. 이름은 예시펜션이야.
-```
-
-## 직접 고치는 법
-
-[체험 페이지](https://chunwol.github.io/genrank-fix/)의 항목마다 넣을 코드가 있고, 프레임워크별 위치는 [fixes.md](skills/genrank-fix/references/fixes.md)에 있습니다.
-
-## 스크립트만 쓰기
-
-`skills/genrank-fix/scripts` 폴더에서 실행합니다.
-
-```bash
-node connect.mjs                                        # 키 연결 (--status 확인, --remove 삭제)
-node check.mjs ./my-site --brand "예시펜션"              # 한 번에 확인
-node check.mjs http://localhost:3000 --brand "예시펜션" --page /about
-node exam.mjs new ./my-site --category "펜션"             # 시험지 만들기 (--region 지역)
-node exam.mjs grade ./my-site                           # 채점
-node audit.mjs ./my-site                                # 사이트만 점검
-node genrank.mjs report "브랜드명"                       # AI 답변만 조회
-node genrank.mjs category "치과"                         # 업종의 질문과 출처
-```
+1. 이름에서 띄어쓰기, 괄호, "24시", 지역 이름을 뗍니다.
+2. 물어본 지역에 영업 중인 같은 이름이 있으면 영업 중입니다.
+3. 이름이 똑같은 기록이 폐업뿐이고, 비슷한 이름도 영업 중이지 않을 때만 **폐업**으로 봅니다.
+4. 이름이 조금 다르면 "이름 확인", 다른 시군구에만 있으면 "다른 지역", 없으면 "기록 없음"입니다. 짐작해서 폐업이라고 하지 않습니다.
+5. 답에 적힌 도로명 주소가 폐업한 곳의 주소와 같으면 그렇게 적습니다.
 
 ## GenRank.com API를 쓰는 곳
 
-| 하는 일 | API |
+[tools/weekly.mjs](tools/weekly.mjs)가 서버 쪽(GitHub Actions나 내 컴퓨터)에서만 부릅니다. 키는 페이지에 들어가지 않습니다.
+
+| API | 쓰는 곳 |
 |---|---|
-| 업종의 질문을 시험 문제로 받기 | `/categories`, `/categories/{key}/questions` |
-| 질문마다 지금 AI가 답하는 이름과 횟수 | `/questions/{slug}/results` |
-| 내 브랜드의 언급 횟수와 순위 | `/entities/search`, `/entities/{id}/overview`, `/models` |
-| AI가 인용하는 사이트 | `/categories/{key}/citations` |
+| `GET /runs` | 새 주 측정이 끝났는지 확인. 이미 저장한 주면 여기서 끝냄 |
+| `GET /regions` | 동물병원을 측정하는 지역 목록 |
+| `GET /questions/results` | 지역 질문마다 AI 6곳의 답, 답한 이름, 4주 언급 횟수 |
+| `GET /questions/{slug}/results?week=` | 저장한 지난주가 없을 때만 지난주 답 |
+| `GET /categories` | 카테고리 이름 |
 
-체험 페이지는 키를 노출하지 않으려고 이 API로 미리 받아 둔 문제([exams.json](demo/exams.json))를 씁니다. 스킬과 명령줄 도구는 내 키로 바로 조회합니다.
+응답에서 필요한 값만 [data/answers.json](data/answers.json)에 저장하고, [weekly.yml](.github/workflows/weekly.yml)이 월·화요일 아침에 새 주를 확인해 다시 만듭니다. 한 주 갱신에 API를 약 65번 써서 하루 100번인 무료 키로도 됩니다. 일부 지역만 받은 응답으로는 저장한 자료를 덮지 않습니다.
 
-## 확인한 것
+## 함께 쓰는 데이터
 
-- 자동 테스트 44개를 Windows와 Ubuntu, Node.js 20과 22에서 돌립니다.
-- 소개 글을 이미지로 바꾼 [시연 PR](https://github.com/Chunwol/genrank-fix/pull/1)은 `exam` 검사에서 실패합니다.
-- 새 Claude Code 세션에 가상의 펜션 사이트를 맡겼을 때 2분 32초 동안 점검 문제 11개가 0개가 됐고, 시험은 3문제 중 2문제를 맞혔습니다. 근거가 없는 자쿠지 질문은 지어내지 않고 빈칸으로 두었습니다. 한 번 실행한 결과입니다.
+[행정안전부 전국동물병원표준데이터](https://www.data.go.kr/data/15155679/standard.do)(이용허락범위 제한 없음)의 상호, 영업 상태, 인허가일, 폐업일, 주소, 전화, 좌표를 [data/register.json](data/register.json)으로 줄여 씁니다. 지도는 이 좌표로 직접 그립니다. 새 파일은 사람이 받아 `node tools/register.mjs 동물_동물병원.csv`로 넣습니다. 30일이 지나면 빌드가 경고합니다.
 
-## 비슷한 도구와 다른 점
+## 실행
 
-AI 검색용으로 사이트를 점검하는 스킬은 이미 많습니다. [geo-seo-claude](https://github.com/zubair-trabzada/geo-seo-claude)가 대표적이고 점검 범위도 더 넓습니다. 사이트 구조를 점수로 매기는 CI 도구도 있습니다. genrank-fix는 구조 점수가 아니라, GenRank.com이 AI에게 실제로 묻는 질문의 답이 내 사이트에 있는지를 채점합니다.
+Node.js 22가 필요합니다. 설치할 패키지는 없습니다.
+
+```bash
+npm run build                       # data/로 dist/ 생성. 키 필요 없음
+npx serve dist                      # 브라우저에서 보기
+npm test                            # 테스트
+GENRANK_API_KEY=grk_... npm run weekly   # 새 주 답변 받기
+```
+
+## 문제가 생기면 화면에서
+
+기록을 불러오는 중, 4초 넘게 걸릴 때, 연결이 끊기거나 실패했을 때(다시 시도), 글에 병원 이름이 없을 때, 위치 권한이 꺼졌을 때를 각각 알립니다. 새 측정이 반영되지 않은 채 9일이 지나면 화면 위에 표시합니다.
 
 ## 한계
 
-- 사이트가 읽히는 상태를 고칠 뿐, AI 추천 순위가 오른다고 보장하지 않습니다.
-- 질문과 사이트의 대조는 낱말 비교입니다. 같은 뜻의 다른 표현은 놓칩니다.
-- 방화벽이나 CDN의 봇 차단은 다 잡아내지 못합니다.
-- 시험 점수는 사이트가 답을 갖고 있는지를 뜻합니다. AI가 실제로 추천할지는 알 수 없습니다.
-- 체험 페이지의 질문과 이름은 2026-12-20 주의 실제 GenRank.com 데이터이고, 펜션 사이트는 가상입니다.
+- 인허가 기록에는 진료 시간이 없습니다. 밤에 문을 여는지는 전화로 확인해야 합니다.
+- 이전 신고가 늦거나 법인 이름으로 등록한 병원은 "기록 없음"이나 "폐업"으로 보일 수 있습니다. [알려 주시면](https://github.com/Chunwol/genrank-fix/issues) 고칩니다.
+- 폐업한 곳을 답한 비율은 약 1%입니다. 대부분의 답은 맞지만, 급한 밤에는 한 곳도 헛걸음이 됩니다.
 
-## 데이터와 키
+## 같은 저장소의 에이전트 스킬
 
-- 키는 `~/.config/genrank-fix/key`에 저장하고(환경 변수 `GENRANK_API_KEY`가 있으면 그것을 먼저 씁니다) `www.genrank.com`에만 보냅니다. 응답은 `~/.cache/genrank-fix`에 24시간 저장합니다.
-- 보고서 한 번에 API를 최대 5회 호출합니다(재시도 제외).
-- 순위 데이터 출처: GenRank.com. 이 프로젝트는 GenRank.com이 만들거나 보증한 도구가 아닙니다.
-
-## 개발
-
-```bash
-npm test
-```
-
-`node tools/exams.mjs`는 체험 페이지의 문제를 GenRank.com API로 새로 받습니다.
-
-체험 페이지와 스킬은 같은 점검 코드([core.mjs](skills/genrank-fix/scripts/core.mjs))를 씁니다.
+병원처럼 답에 나오지 않는 쪽을 위한 도구도 있습니다. 사이트를 고치고 PR마다 확인하는 `genrank-fix` 스킬과 GitHub Action입니다. [설명 보기](docs/skill.md)
 
 ## 라이선스
 
-[MIT](LICENSE). GenRank.com 데이터에는 [GenRank.com 이용약관](https://www.genrank.com/terms#data-license)이 적용됩니다.
+코드는 [MIT](LICENSE)입니다. Source: GenRank.com. GenRank.com 데이터에는 [이용약관](https://www.genrank.com/terms#data-license)이 적용됩니다. 이 프로젝트는 GenRank.com이 만들거나 보증하지 않습니다.

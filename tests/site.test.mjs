@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { readFile, readdir } from 'node:fs/promises';
+import { areaOf, building, judge, nameKey, namesIn, roadsIn, showPhone, toTM } from '../site/match.mjs';
+import { esc, mapSvg, resultRow, summary } from '../site/view.mjs';
+
+const row = (name, status, address, closed = '', x = 1, y = 1) => [name, status, '2020-01-01', closed, address, '0331234567', x, y];
+const area = { sido: '강원특별자치도', sigungu: '춘천시' };
+const at = (road, city = '춘천시') => `강원특별자치도 ${city} ${road}`;
+
+test('폐업한 병원과 같은 건물의 새 병원을 함께 알려 준다', () => {
+  const rows = [row('리본동물의료센터', 1, at('남춘천새길 4, 2층 (퇴계동)'), '2026-05-31'), row('다온동물의료센터', 0, at('남춘천새길 4 (퇴계동)'))];
+  const j = judge('리본동물의료센터', rows, area, ['남춘천새길4']);
+  assert.equal(j.state, 'closed');
+  assert.equal(j.next[0], '다온동물의료센터');
+  assert.equal(j.address, true);
+});
+test('영업 중인 같은 이름이 있으면 폐업으로 세지 않는다', () => {
+  const rows = [row('우리동물병원', 1, at('가로 1'), '2020-01-01'), row('24시 우리 동물병원', 0, at('나로 2'))];
+  assert.equal(judge('춘천 우리동물병원', rows, area).state, 'open');
+});
+test('같은 시도의 다른 도시에만 있으면 다른 지역이다', () => {
+  assert.equal(judge('호박동물병원', [row('호박동물병원', 0, at('바다로 1', '속초시'))], area).state, 'far');
+});
+test('답에 적힌 주소가 폐업한 곳이면 다른 도시의 같은 이름으로 넘기지 않는다', () => {
+  const rows = [row('호박동물병원', 0, at('바다로 1', '속초시')), row('호박동물병원', 1, at('산로 3'), '2025-01-01')];
+  assert.equal(judge('호박동물병원', rows, area, ['산로3']).state, 'closed');
+  assert.equal(judge('호박동물병원', rows, area).state, 'far');
+});
+test('병원 종류만 바뀐 이름은 이름 바뀜, 앞말이 다르면 이름 확인으로 둔다', () => {
+  const rows = [row('공원옆동물병원', 1, at('가로 1'), '2023-03-24'), row('공원옆동물의료센터', 0, at('가로 1')), row('두산메디펫동물병원', 0, at('나로 1')), row('다원동물병원', 0, at('다로 1'))];
+  assert.equal(judge('공원옆동물병원', rows, area).state, 'renamed');
+  assert.equal(judge('메디펫동물병원', rows, area).state, 'similar');
+  assert.equal(judge('원동물병원', rows, area).state, 'unknown');
+  assert.equal(judge('춘천종합동물병원', rows, area).state, 'unknown');
+});
+test('붙여 넣은 글에서 이름만 골라낸다', () => {
+  const rows = [row('강원대학교 부속 동물병원', 0, at('강원대학길 1')), row('다온동물의료센터', 0, at('남춘천새길 4'))];
+  const text = '춘천에서 가까운 동물병원은\n- **강원대학교 부속동물병원** — 강원대학길 1\n- 다온 동물의료센터\n- 없는이름동물병원입니다. 24시 동물병원에 전화하세요. https://a.kr/다른동물병원';
+  assert.deepEqual(namesIn(text, rows, area), ['강원대학교 부속 동물병원', '다온동물의료센터', '없는이름동물병원']);
+  assert.deepEqual(namesIn('', rows, area), []);
+});
+test('주소, 전화, 좌표', () => {
+  assert.deepEqual(roadsIn('춘천시 남춘천새길 4, 033-261-7582'), ['남춘천새길4']);
+  assert.equal(building(at('남춘천새길 4, 2층 (퇴계동)')), '강원특별자치도춘천시남춘천새길4');
+  assert.equal(showPhone('0236728441'), '02-3672-8441');
+  assert.equal(showPhone('0332617582'), '033-261-7582');
+  assert.equal(nameKey('24시 UN동물의료센터 (부산)'), 'un동물의료센터');
+  assert.deepEqual(areaOf({ name: '목포시', level: 'sigungu', parent: '전라남도' }).sido, '전남광주통합특별시');
+  // 창경궁로 261의 병원 좌표(199947, 453594)와 50m 안
+  const [x, y] = toTM(37.5846, 127.0002);
+  assert.ok(Math.hypot(x - 199947, y - 453594) < 50, `${x} ${y}`);
+});
+test('밖에서 온 글자는 태그가 되지 않는다', () => {
+  const html = resultRow('<img src=x onerror=alert(1)>동물병원', { state: 'unknown' }, { region: '춘천시', root: './' });
+  assert.doesNotMatch(html, /<img/);
+  assert.equal(esc('"&<'), '&#34;&#38;&#60;');
+  assert.equal(mapSvg([], [], ''), '');
+  assert.equal(summary([]), '');
+});
+
+const dist = new URL('../dist/', import.meta.url);
+const built = existsSync(dist) ? {} : { skip: '먼저 npm run build' };
+const read = (file) => readFile(new URL(file, dist), 'utf8');
+test('첫 HTML에 결과, 측정 주, GenRank.com 링크가 들어 있다', built, async () => {
+  const { week } = JSON.parse(await readFile(new URL('../data/answers.json', import.meta.url), 'utf8'));
+  const [, m, d] = week.split('-').map(Number);
+  for (const file of ['index.html', 'r/chuncheon/index.html', 'found/index.html', 'ai/index.html']) {
+    const html = await read(file);
+    assert.match(html, new RegExp(`${m}월 ${d}일 주`), file);
+    assert.match(html, /https:\/\/www\.genrank\.com\/ko-kr\/(q|c|e)\//, file);
+  }
+  assert.match(await read('r/chuncheon/index.html'), /class="row (closed|open)/);
+});
+test('모든 페이지의 제목이 다르고 안쪽 링크가 살아 있다', built, async () => {
+  const pages = (await readdir(dist, { recursive: true })).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('index.html') && !/^(demo|skills)\//.test(f));
+  const titles = new Set(); const wrong = [];
+  await Promise.all(pages.map(async (file) => {
+    const html = await read(file.split('/').map(encodeURIComponent).join('/'));
+    titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
+    if (!/og:image" content="https:/.test(html) || !/name="description" content="[^"]{30,}/.test(html)) wrong.push(`${file} 설명`);
+    const base = new URL(file.split('/').map(encodeURIComponent).join('/'), dist);
+    for (const [, href] of html.matchAll(/(?:href|src)="((?!https?:|tel:|#|data:)[^"]*)"/g)) {
+      const url = new URL(href.replaceAll('&#38;', '&'), base); url.hash = '';
+      if (!existsSync(url.pathname.endsWith('/') ? new URL('index.html', url) : url)) wrong.push(`${file} ${href}`);
+    }
+  }));
+  assert.deepEqual(wrong, []);
+  assert.equal(titles.size, pages.length);
+});

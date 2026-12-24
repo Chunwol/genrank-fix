@@ -1,12 +1,14 @@
 {
   "name": "genrank-fix",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
-  "description": "AI가 받는 질문에 내 사이트가 답하는지 GenRank.com 데이터로 채점하고 코드를 고치는 에이전트 스킬",
+  "description": "AI가 추천한 동물병원이 지금도 영업 중인지 GenRank.com 데이터와 인허가 기록으로 확인하는 웹 서비스",
   "type": "module",
   "license": "MIT",
   "engines": { "node": ">=20.11" },
   "scripts": {
-    "test": "node --test tests/core.test.mjs tests/cli.test.mjs tests/demo.test.mjs"
+    "build": "node tools/build.mjs",
+    "weekly": "node tools/weekly.mjs",
+    "test": "node --test tests/core.test.mjs tests/cli.test.mjs tests/demo.test.mjs tests/site.test.mjs"
   }
 }
