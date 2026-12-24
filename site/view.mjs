@@ -29,9 +29,9 @@ export function explain(name, j, regionLabel) {
 }
 
 /** 바로 갈 수 있는 병원의 전화·길 찾기·저장 단추. */
-export function actions(row) {
+export function actions(row, other = false) {
   const phone = row[PHONE];
-  return `<p class="do">${phone ? `<a class="call" href="tel:${esc(phone)}" aria-label="${esc(row[NAME])}에 전화 ${esc(showPhone(phone))}"><span>전화</span> ${esc(showPhone(phone))}</a>` : ''}<a href="${esc(mapLink(row[NAME], row[ADDRESS]))}" aria-label="${esc(row[NAME])} 지도에서 보기">지도</a><button type="button" data-save="${esc(JSON.stringify(row))}" hidden>저장</button></p>`;
+  return `<p class="do">${phone ? `<a class="call" href="tel:${esc(phone)}" aria-label="${esc(row[NAME])}에 전화 ${esc(showPhone(phone))}">${other ? `${esc(row[NAME])}에 전화` : `<span>전화</span> ${esc(showPhone(phone))}`}</a>` : ''}<a href="${esc(mapLink(row[NAME], row[ADDRESS]))}" aria-label="${esc(row[NAME])} 지도에서 보기">지도</a><button type="button" data-save="${esc(JSON.stringify(row))}" hidden>저장</button></p>`;
 }
 
 const goTo = (j) => (j.state === 'closed' || j.state === 'paused' ? j.next ?? j.close?.row : j.row) ?? null;
@@ -47,9 +47,9 @@ export function resultRow(name, j, { region, root, week, ai = null, tag = 'h3', 
 <p class="stamp"><b>${LABEL[j.state]}</b>${j.state === 'closed' ? `<span>${showDate(j.row[CLOSED])}</span>` : ''}</p>
 <div><${tag}>${gone ? `<s>${title}</s>` : title}</${tag}>
 <p>${esc(explain(name, j, region))}</p>
-${address ? `<p class="where">${esc(address)}${km === null ? '' : ` <b>${kmText(km)}</b>`}</p>` : ''}
-${ai ? `<p class="ai"><a href="${esc(entityUrl(ai.slug))}">AI ${ai.total}곳 중 ${ai.count}곳이 추천</a>, GenRank.com ${dayText(week)} 주</p>` : ''}
-${target ? `${gone ? `${j.next ? '' : `<p class="next">가장 가까운 영업 중 병원(${kmText(j.close.km)}): <b>${esc(target[NAME])}</b></p>`}` : ''}${actions(target)}` : j.state === 'unknown' || gone ? `<p class="do"><a href="${esc(findLink(name, region))}">지도에서 찾기</a></p>` : ''}
+${address ? `<p class="where">${esc(region === '전국' ? address : address.replace(/^\S+(특별자치도|통합특별시|광역시|특별시|도) /, ''))}${km === null ? '' : ` <b>${kmText(km)}</b>`}</p>` : ''}
+${ai ? `<p class="ai"><a href="${esc(entityUrl(ai.slug))}">AI ${ai.total}곳 중 ${ai.count}곳이 답함</a>, GenRank.com ${dayText(week)} 주</p>` : ''}
+${target ? `${gone ? `${j.next ? '' : `<p class="next">가장 가까운 영업 중 병원(${kmText(j.close.km)}): <b>${esc(target[NAME])}</b></p>`}` : ''}${actions(target, gone)}` : j.state === 'unknown' || gone ? `<p class="do"><a href="${esc(findLink(name, region))}">지도에서 찾기</a></p>` : ''}
 </div></li>`;
 }
 
@@ -72,8 +72,8 @@ export function mapSvg(rows, judged, label, { me = null, question = null, week =
   const W = 360; const H = 300; const pad = 26;
   const marks = judged.filter(({ j }) => ['open', 'similar', 'renamed', 'closed'].includes(j.state) && j.row[X]);
   const [xs, ys] = [sorted(X), sorted(Y)];
-  // 멀리 떨어진 읍면 한두 곳 때문에 시내가 뭉치지 않도록 바깥 4%는 그림에서 뺀다.
-  const edge = open.length > 25 ? 0.04 : 0;
+  // 멀리 떨어진 읍면 한두 곳 때문에 시내가 뭉치지 않도록 바깥 7%는 그림에서 뺀다.
+  const edge = open.length > 25 ? 0.07 : 0;
   let [x0, x1, y0, y1] = [pick(xs, edge), pick(xs, 1 - edge), pick(ys, edge), pick(ys, 1 - edge)];
   const scale = Math.min((W - 2 * pad) / Math.max(x1 - x0, 400), (H - 2 * pad) / Math.max(y1 - y0, 400));
   const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];

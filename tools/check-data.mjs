@@ -12,7 +12,7 @@ export function checkAnswers(data) {
       need(typeof n.name === 'string' && Number.isInteger(n.mentions) && n.ai.every((i) => Number.isInteger(i) && data.models[i]), `${where} ${n.slug}`);
     }
   };
-  for (const r of data.regions) { need(SLUG.test(r.slug) && /^[a-z0-9-]+$/.test(r.question.slug) && Number.isInteger(r.asked), `지역 ${r.slug}`); names(r.names, r.slug); }
+  for (const r of data.regions) { need(SLUG.test(r.slug) && /^[a-z0-9-]+$/.test(r.question.slug) && Number.isInteger(r.asked), `지역 ${r.slug}`); names(r.names, r.slug); for (const [slug, name] of r.dropped ?? []) need(SLUG.test(slug) && typeof name === 'string', `${r.slug} 지난주 ${slug}`); }
   for (const q of data.questions) { need(/^[a-z0-9-]+$/.test(q.slug) && Number.isInteger(q.asked), `질문 ${q.slug}`); names(q.names, q.slug); }
 }
 export function checkRegister(data) {

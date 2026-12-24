@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
-import { areaOf, building, judge, nameKey, namesIn, roadsIn, showPhone, toTM } from '../site/match.mjs';
+import { areaOf, building, judge, nameKey, namesIn, roadAfter, roadsIn, showPhone, toTM } from '../site/match.mjs';
 import { checkAnswers } from '../tools/check-data.mjs';
 import { esc, mapSvg, resultRow, stamped, summary } from '../site/view.mjs';
 
@@ -107,4 +107,9 @@ test('밖에서 온 이상한 주소나 날짜는 만들기 전에 멈춘다', (
   for (const slug of ['../x', 'a/b', '"><script>', '..']) assert.throws(() => checkAnswers({ ...good, regions: [{ ...good.regions[0], slug }] }));
   assert.throws(() => checkAnswers({ ...good, regions: [{ ...good.regions[0], names: [{ slug: '../../a', name: 'a', mentions: 1, ai: [0] }] }] }));
   assert.throws(() => checkAnswers({ ...good, week: '<b>' }));
+});
+test('다음 병원의 주소를 앞 병원의 주소로 읽지 않는다', () => {
+  const text = '1. 가나동물병원: 친절해요\n2. 다라동물병원 - 나로 3 근처';
+  assert.deepEqual(roadAfter(text, '가나동물병원', ['가나동물병원', '다라동물병원']), []);
+  assert.deepEqual(roadAfter(text, '다라동물병원', ['가나동물병원', '다라동물병원']), ['나로3']);
 });

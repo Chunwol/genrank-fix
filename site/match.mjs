@@ -143,3 +143,12 @@ export const showDate = (date) => (date ? date.split('-').map(Number).join('. ')
 export const sayDate = (date) => { const [y, m, d] = date.split('-').map(Number); return `${y}년 ${m}월 ${d}일`; };
 export const findLink = (name, region) => `https://map.naver.com/p/search/${encodeURIComponent(region === '전국' || name.includes(region.replace(CITY, '')) ? name : `${region} ${name}`)}`;
 export const mapLink = (name, address) => `https://map.naver.com/p/search/${encodeURIComponent(`${placeOf(address).sigungu} ${name}`.trim())}`;
+
+/** 이름 뒤에 적힌 도로명 주소. 다음 병원 이름이나 200자 앞에서 멈춰 남의 주소를 가져오지 않는다. */
+export function roadAfter(text, name, others = [], region = null) {
+  const hit = text.match(whereIs(name, region));
+  if (!hit) return [];
+  const from = hit.index + hit[0].length;
+  const ends = others.filter((o) => nameKey(o) !== nameKey(name)).map((o) => text.slice(from).search(whereIs(o, region))).filter((i) => i >= 0);
+  return roadsIn(text.slice(from, from + Math.min(200, ...ends))).slice(0, 1);
+}

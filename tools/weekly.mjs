@@ -3,7 +3,7 @@
 // 같은 주를 이미 저장했으면 /runs 한 번만 부르고 끝낸다. 새 주를 받을 때는 약 80번을 쓴다(하루 100번인 무료 키로도 된다).
 import { readFile, writeFile } from 'node:fs/promises';
 import { call } from '../skills/genrank-fix/scripts/genrank.mjs';
-import { ADDRESS, areaOf, judge, roadsIn, whereIs } from '../site/match.mjs';
+import { ADDRESS, areaOf, judge, roadAfter, whereIs } from '../site/match.mjs';
 import { checkAnswers } from './check-data.mjs';
 
 const KEY = 'services-pets-vets';
@@ -60,8 +60,7 @@ function namesOf(now, area) {
     entry.mentions = now.cells_4w.cells.filter((c) => c.entity_id === id).reduce((sum, c) => sum + c.mentions, 0);
     // 이름 뒤 200자 안에 나온 도로명 주소. 폐업한 곳의 주소를 그대로 적었는지 볼 때 쓴다.
     for (const r of now.responses) {
-      const at = r.response_text.search(whereIs(entry.name));
-      if (at >= 0) for (const road of roadsIn(r.response_text.slice(at, at + 200)).slice(0, 1)) if (!entry.roads.includes(road)) entry.roads.push(road);
+      for (const road of roadAfter(r.response_text, entry.name, r.entities.map((e) => e.name))) if (!entry.roads.includes(road)) entry.roads.push(road);
     }
     // 영업 중이 아닌 곳만 AI가 쓴 문장을 근거로 짧게 남긴다.
     if (['closed', 'paused', 'renamed'].includes(judge(entry.name, rows, area, entry.roads).state)) {
@@ -85,7 +84,7 @@ for (const region of measured) {
   const parent = byId.get(region.parent_id);
   out.push({ slug: region.slug, name: region.name_ko, level: region.level, parent: parent?.name_ko ?? null, question: { slug: now.question.slug, text: now.question.text },
     asked: now.responses.length, trials: Math.max(...now.cells_4w.cells.map((c) => c.trials), 0), names: [...names.values()],
-    dropped: before ? [...new Set(before.filter((e) => ![...names.values()].some((n) => n.slug === e.slug)).map((e) => e.name))] : null });
+    dropped: before ? [...new Map(before.filter((e) => ![...names.values()].some((n) => n.slug === e.slug)).map((e) => [e.slug, e.name]))] : null });
   if (region.slug === 'chuncheon') {
     // 첫 화면 예시로 쓸 답 하나만 원문을 남긴다.
     const answer = now.responses.find((r) => r.model_id.startsWith('openai/')) ?? now.responses[0];

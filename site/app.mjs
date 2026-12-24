@@ -1,4 +1,4 @@
-import { ADDRESS, NAME, PHONE, STATUS, X, Y, judge, nameKey, namesIn, near, placeOf, roadsIn, rowsIn, showPhone, toTM } from './match.mjs';
+import { ADDRESS, NAME, PHONE, STATUS, X, Y, judge, nameKey, namesIn, near, placeOf, roadAfter, rowsIn, showPhone, toTM } from './match.mjs';
 import { LABEL, ORDER, dayText, esc, mapSvg, nearRow, report, resultRow, stamped, summary } from './view.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -8,6 +8,8 @@ let index = null;
 let me = null;
 let turn = 0;
 let copyText = null;
+// 답을 넣은 뒤 사람이 직접 고른 지역은 글에 나온 도시 이름으로 바꾸지 않는다.
+let picked = false;
 
 async function json(path) {
   const res = await fetch(`${root}${path}`, { signal: AbortSignal.timeout(20000) });
@@ -49,12 +51,33 @@ function regionFrom(text) {
   if (hit) $('region').value = `${hit.sido}|${hit.sigungu}`;
 }
 
+const areaNow = (region) => index.areas.find((a) => a.sido === region.sido && a.sigungu === region.sigungu);
+const byState = (a, b) => ORDER.indexOf(a.j.state) - ORDER.indexOf(b.j.state);
+const live = (local) => local.filter((r) => r[STATUS] === 0);
+
+function paint({ region, rows, judged, title, sum, text = '' }) {
+  const area = areaNow(region);
+  const local = rowsIn(rows, region);
+  const km = (j) => (me && j.row?.[X] && ['open', 'similar', 'renamed', 'far'].includes(j.state) ? Math.hypot(j.row[X] - me[0], j.row[Y] - me[1]) / 1000 : null);
+  $('results-title').textContent = title;
+  $('results-sum').textContent = sum;
+  $('rows').innerHTML = (judged.length ? judged : live(local).slice(0, 8).map((row) => ({ name: row[NAME], j: { state: 'open', row } })))
+    .map(({ name, j }) => { const hit = area?.named?.[nameKey(name)]; return resultRow(name, j, { region: region.label, root, week: index.week, km: km(j), ai: hit ? { count: hit[0], total: index.asked, slug: hit[1] } : null }); }).join('');
+  $('from').innerHTML = `${area?.named ? `AI 답변: <a href="${area.url}">GenRank.com "${esc(area.ask)}"</a>, ${dayText(index.week)} 주 측정.` : 'GenRank.com이 매주 묻는 지역이 아니어서 AI 언급 횟수가 없습니다. 측정하는 지역은 <a href="https://www.genrank.com/ko-kr/c/services-pets-vets">GenRank.com 동물병원 카테고리</a>에서 볼 수 있습니다.'} 영업 상태: 행정안전부 인허가 기록, ${esc(index.updated)}까지.${text ? ' 붙여 넣은 글은 기기 밖으로 보내지 않았습니다.' : ''}`;
+  $('map').innerHTML = mapSvg(local, judged, region.label, { me, question: area?.url, week: index.week });
+  $('answer-check').hidden = !(text && judged.length);
+  if (text) $('stamped').innerHTML = stamped(text, judged, region);
+  copyText = report(judged, region.label, index.updated);
+  say('');
+  readySaves();
+}
+
 async function check() {
   const text = $('answer').value.trim();
-  if (!text) { say('AI가 준 답이나 병원 이름을 넣어 주세요.'); $('answer').focus(); return; }
+  if (!text) { say('AI가 준 답이나 병원 이름을 넣어 주세요. 지역만 골라도 결과가 나옵니다.'); $('answer').focus(); return; }
   await withStatus(async () => {
     await getIndex();
-    regionFrom(text);
+    if (!picked) regionFrom(text);
     const region = chosen();
     const rows = await getRows(region.sido);
     const found = namesIn(text, rows, region);
@@ -64,27 +87,28 @@ async function check() {
     const brief = !found.length && text.length <= 25 && !text.includes('\n') && part.length > 1;
     const holds = (list) => [...new Set(list.filter((r) => nameKey(r[NAME]).includes(part)).map((r) => r[NAME]))].slice(0, 6);
     const names = !brief ? found : [holds(local), holds(rows), [text]].find((l) => l.length);
-    const measured = index.areas.find((a) => a.sido === region.sido && a.sigungu === region.sigungu)?.named ?? {};
-    const judged = names.map((name) => { const at = text.indexOf(name); return { name, j: judge(name, rows, region, at < 0 ? [] : roadsIn(text.slice(at, at + 200)).slice(0, 1)) }; })
-      .sort((a, b) => ORDER.indexOf(a.j.state) - ORDER.indexOf(b.j.state));
+    const judged = names.map((name) => ({ name, j: judge(name, rows, region, roadAfter(text, name, names, region)) })).sort(byState);
     return () => {
-      const live = local.filter((r) => r[STATUS] === 0);
-      $('results-title').textContent = names.length ? `${region.label}, 병원 이름 ${names.length}개를 확인했습니다` : '병원 이름을 찾지 못했습니다';
-      $('results-sum').textContent = names.length ? summary(judged) : `글에 "○○동물병원"처럼 이름이 들어 있는지 보세요. 아래는 ${region.label}에서 영업 중인 병원입니다.`;
-      const km = (j) => (me && j.row?.[X] && ['open', 'similar', 'renamed', 'far'].includes(j.state) ? Math.hypot(j.row[X] - me[0], j.row[Y] - me[1]) / 1000 : null);
-      $('rows').innerHTML = names.length ? judged.map(({ name, j }) => { const hit = measured[nameKey(name)]; return resultRow(name, j, { region: region.label, root, week: index.week, km: km(j), ai: hit ? { count: hit[0], total: index.asked, slug: hit[1] } : null }); }).join('')
-        : live.slice(0, 8).map((row) => resultRow(row[NAME], { state: 'open', row }, { region: region.label, root, week: index.week })).join('');
-      $('from').innerHTML = `이 글은 기기 밖으로 보내지 않고 화면에서만 맞춰 봤습니다. 인허가 기록은 행정안전부 자료(${esc(index.updated)}까지)입니다.${Object.keys(measured).length ? ` AI 언급은 <a href="${index.areas.find((a) => a.sido === region.sido && a.sigungu === region.sigungu).url}">GenRank.com 질문</a>, ${dayText(index.week)} 주 측정입니다.` : ` 이 지역은 GenRank.com이 매주 묻는 지역이 아니어서 AI 언급 횟수가 없습니다. 측정하는 지역은 <a href="https://www.genrank.com/ko-kr/c/services-pets-vets">GenRank.com 동물병원 카테고리</a>에서 볼 수 있습니다.`}`;
-      $('map').innerHTML = mapSvg(local, judged, region.label, { me });
-      $('answer-check').hidden = !names.length;
-      $('stamped').innerHTML = stamped(text, judged, region);
-      copyText = report(judged, region.label, index.updated);
-      say('');
-      readySaves();
+      paint({ region, rows, judged, text, title: names.length ? `${region.label}, 병원 이름 ${names.length}개를 확인했습니다` : '병원 이름을 찾지 못했습니다',
+        sum: names.length ? summary(judged) : `글에 "○○동물병원"처럼 이름이 들어 있는지 보세요. 아래는 ${region.label}에서 영업 중인 병원입니다.` });
       $('results-title').focus();
       drawNear(rows);
     };
   }, check);
+}
+
+/** 답이 없어도 지역만 고르면 그 지역에서 AI가 답한 병원을 바로 보여 준다. */
+async function showRegion() {
+  await withStatus(async () => {
+    await getIndex();
+    const region = chosen();
+    const rows = await getRows(region.sido);
+    const named = Object.values(areaNow(region)?.named ?? {});
+    const judged = named.map(([, , name, roads = []]) => ({ name, j: judge(name, rows, region, roads) })).sort(byState);
+    const open = live(rowsIn(rows, region)).length;
+    return () => paint({ region, rows, judged, title: judged.length ? `${region.label}, AI가 답한 병원 ${judged.length}곳` : `${region.label}, 영업 중인 동물병원 ${open}곳`,
+      sum: judged.length ? summary(judged) : 'AI가 준 답을 붙여 넣으면 이 기록과 맞춰 봅니다. 아래는 그중 일부입니다.' });
+  }, showRegion);
 }
 
 function drawNear(rows) {
@@ -110,6 +134,7 @@ function locate() {
       return () => {
         const value = `${place.sido}|${place.sigungu}`;
         if ([...$('region').options].some((o) => o.value === value)) $('region').value = value;
+        picked = true;
         say(`${place.sigungu || place.sido}로 골랐습니다. 위치는 이 기기에서만 씁니다.`);
         drawNear(rows);
         $('near').scrollIntoView({ block: 'nearest' });
@@ -179,7 +204,7 @@ async function drawSaved() {
     const now = await Promise.all(list.map(async (r) => (await getRows(placeOf(r[ADDRESS]).sido)).find((x) => sameRow(x, r)) ?? null));
     $('saved-rows').innerHTML = list.map((r, i) => (now[i]?.[STATUS] === 0 ? line(r, `${updated} 기록에서도 영업 중입니다.`, 'open')
       : now[i] ? line(r, `저장한 뒤 상태가 바뀌었습니다. ${updated} 기록에는 영업 중이 아닙니다.`, 'closed') : line(r, '이름이나 주소가 바뀌어 기록에서 찾지 못했습니다. 전화로 확인하세요.', 'unknown'))).join('');
-  } catch (e) { $('saved-rows').innerHTML = list.map((r) => line(r, `${why(e)} 저장해 둔 전화번호는 그대로 쓸 수 있습니다.`, 'plain')).join(''); }
+  } catch (e) { $('saved-rows').innerHTML = list.map((r) => line(r, `${why(e)} 저장해 둔 전화번호는 그대로 쓸 수 있습니다.`, 'plain')).join('') + '<li class="row plain"><div><button type="button" id="saved-again">다시 시도</button></div></li>'; $('saved-again').addEventListener('click', drawSaved); }
   readySaves();
 }
 
@@ -189,7 +214,8 @@ if (late && Date.now() - Date.parse(late.dataset.week) > 9 * 864e5) late.hidden 
 
 if ($('check')) {
   $('check').addEventListener('submit', (event) => { event.preventDefault(); check(); });
-  $('clear').addEventListener('click', () => { $('answer').value = ''; $('answer').focus(); });
+  $('answer').addEventListener('input', () => { picked = false; });
+  $('region').addEventListener('change', () => { picked = true; if ($('answer').value.trim()) check(); else showRegion(); });
   $('locate').addEventListener('click', locate);
   copyText = $('copy').dataset.text;
   $('copy').hidden = false;
