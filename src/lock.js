@@ -49,7 +49,8 @@ export function slotsOf(card, list) {
 export const NIGHT = { all: '밤새 진료' };
 export const nightText = (night) => (night === 'all' ? NIGHT.all : night > 24 ? `새벽 ${night - 24}시까지` : `밤 ${night - 12}시까지`);
 const shortDay = (date) => date.split('-').slice(1).map(Number).join('/');
-export const slotNote = (slot) => (slot.night ? `${nightText(slot.night)}, 전화로 확인 ${shortDay(slot.on)}` : '밤 진료는 전화로 확인하세요');
+/** 전화로 확인한 곳은 들은 답을, 아직인 곳은 주소를 적는다. */
+export const slotNote = (slot) => (slot.night ? `${nightText(slot.night)}, 전화로 확인 ${shortDay(slot.on)}` : slot.row[ADDRESS].replace(/^\S+(특별자치도|특별자치시|통합특별시|광역시|특별시|도) /, '').replace(/,.*?(?=\(|$)/, ' ').replace(/\s+/g, ' ').trim());
 
 const wide = (text) => [...text].reduce((n, c) => n + (/[가-힣]/.test(c) ? 0.94 : /[0-9]/.test(c) ? 0.6 : c === ' ' ? 0.28 : 0.55), 0);
 /** 글자가 칸을 넘지 않는 크기. 아주 긴 이름은 줄인 뒤 말줄임한다. */
@@ -61,7 +62,7 @@ export function fit(text, size, room, least = 13) {
   return { text: `${cut.trim()}…`, size: least };
 }
 
-const SIGN = { x: 16, y: 262, w: 358, h: 412 };
+export const SIGN = { x: 16, y: 262, w: 358, h: 430 };
 export const ROW = { top: SIGN.y + 62, h: 106 };
 /** 390×844 화면에 그릴 도형 목록. clock이 있으면 시계도 그린다(저장하는 이미지에는 넣지 않는다). */
 export function scene({ pet, place, slots, updated, clock = null }) {
@@ -90,10 +91,12 @@ export function scene({ pet, place, slots, updated, clock = null }) {
     const name = fit(slot.row[NAME], 18, right - left);
     text(name.text, left, y + 28, name.size, '#ffffff', 700);
     text(showPhone(slot.row[PHONE]), left - 1, y + 65, 35, '#ffffff', 900);
-    text(slotNote(slot), left, y + 90, 14, slot.night ? '#ffd21f' : '#cfe3da', 700);
+    const note = fit(slotNote(slot), 14, right - left, 12);
+    text(note.text, left, y + 90, note.size, slot.night ? '#ffd21f' : '#cfe3da', 700);
   }
   rect(left, ROW.top + ROW.h * SLOTS, right - left, 1.5, '#ffffff');
-  text(`영업 확인 ${updated.split('-').map(Number).join('.')} 인허가 기록. Source: GenRank.com`, left, SIGN.y + SIGN.h - 16, 10.5, '#cfe3da', 500);
+  text('노란 글씨가 없는 곳은 밤에도 보는지 먼저 물어보세요', left, SIGN.y + SIGN.h - 33, 12.5, '#ffffff', 700);
+  text(`영업 확인 ${updated.split('-').map(Number).join('.')} 인허가 기록. Source: GenRank.com`, left, SIGN.y + SIGN.h - 17, 10.5, '#cfe3da', 500);
   return s;
 }
 const topic = (word) => { const code = word.slice(-1).charCodeAt(0) - 0xac00; return code >= 0 && code < 11172 && code % 28 ? '이가' : '가'; };

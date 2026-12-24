@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { candidates, emptyCard, fit, nightText, readCard, recheck, scene, slotsOf, toSvg } from '../src/lock.js';
+import { candidates, emptyCard, fit, nightText, readCard, recheck, scene, slotNote, slotsOf, toSvg } from '../src/lock.js';
 import { SAY, why } from '../src/messages.js';
 
 const area = { sido: '강원특별자치도', sigungu: '춘천시' };
@@ -39,6 +39,7 @@ test('표지판에 번호를 적고, 밖에서 온 글자는 태그가 되지 �
   const svg = toSvg(scene({ pet: '<b>뽀식', place: '춘천시', slots: [{ row: rows[1], night: 'all', on: '2026-12-24' }], updated: '2026-12-23' }));
   assert.match(svg, /033-111-2222/);
   assert.match(svg, /밤새 진료, 전화로 확인 12\/24/);
+  assert.equal(slotNote({ row: row('가', { road: '남춘천새길 4, 2층 (퇴계동)' }) }), '춘천시 남춘천새길 4 (퇴계동)');
   assert.match(svg, /Source: GenRank\.com/);
   assert.match(svg, /뽀식이가 아프면/);
   assert.equal((svg.match(/빈 칸입니다/g) ?? []).length, 2);

@@ -40,7 +40,7 @@ GenRank.com에는 영업 상태가 없고, 인허가 기록에는 AI의 답이 �
 | 불러오는 중, 느림, 실패, 다시 시도, 전화 창, 저장 | [src/app.js](src/app.js) `withStatus`, `openCall`, `answer`, `saveImage` |
 | 화면에 나오는 안내 문장 | [src/messages.js](src/messages.js) `SAY`, `why` |
 | 주소마다 제목, 설명, 대표 주소, og:image 만들기 | [tools/page.js](tools/page.js) `pages` |
-| 주소마다 다른 공유 그림 72장 | [tools/og.js](tools/og.js) |
+| 주소마다 다른 공유 그림 74장 | [tools/og.js](tools/og.js) |
 | 정적 페이지 1,465쪽과 사이트맵 | [tools/build.js](tools/build.js) |
 | 매주 새 답 받기 | [tools/weekly.js](tools/weekly.js), [weekly.yml](.github/workflows/weekly.yml) |
 

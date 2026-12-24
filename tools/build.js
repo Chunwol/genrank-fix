@@ -6,7 +6,7 @@ import { checkAnswers, checkRegister } from './check-data.js';
 import { pages, save } from './page.js';
 import { ADDRESS, NOT_CLINIC, building, CLOSED, findLink, LICENSED, NAME, PHONE, STATUS, X, Y, areaOf, forPets, judge, nameKey, namesIn, near, placeOf, roadAfter, rowsIn, sayDate, showDate, showPhone } from '../src/match.js';
 import { GENRANK, LABEL, ORDER, actions, dayText, entityUrl, esc, eun, explain, goTo, instead, mapSvg, nearRow, questionUrl, report, resultRow, stamped, summary, whyRow } from '../src/view.js';
-import { ROW, W, candidates, scene, slotsOf, toSvg } from '../src/lock.js';
+import { ROW, SIGN, W, candidates, scene, slotsOf, toSvg } from '../src/lock.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -153,6 +153,7 @@ await page('', {
 
 // ---- 카테고리와 전국 질문
 await page(CATEGORY, {
+  og: 'category',
   title: `동물병원을 AI에게 묻는 질문 ${questions.length + regions.length}개 | 가기 전에`, description: `야간 응급, 고양이 전문, 슬개골 수술처럼 사람들이 AI에게 묻는 동물병원 질문과 그 답에 나온 병원의 영업 상태입니다. ${dayText(week)} 주 측정.`,
   body: (root) => `<h1>동물병원, 어떻게 물어보셨나요?</h1><p class="lead">질문을 고르면 AI ${models.length}곳이 답한 병원이 아직 영업 중인지 볼 수 있습니다.</p>
 <ul class="asks">${[night, ...questions.filter((q) => q !== night)].map((q) => `<li><a href="${root}${esc(q.path)}">${esc(q.text)}</a>${askNote(q)}</li>`).join('')}</ul>
@@ -170,6 +171,7 @@ for (const q of questions) {
 
 // ---- 지역(질문)
 await page('r/', {
+  og: 'regions',
   title: `지역별 AI 추천 동물병원 ${regions.length}곳 | 가기 전에`, description: `전국 ${regions.length}개 지역에서 AI가 추천한 동물병원이 영업 중인지 매주 확인합니다. ${dayText(week)} 주 결과입니다.`,
   body: (root) => `<h1>어느 지역 동물병원을 찾으세요?</h1><p class="lead">GenRank.com이 매주 "○○ 동물병원 추천해 줘"라고 AI ${models.length}곳에 묻는 지역입니다. 다른 지역은 <a href="${root}">첫 화면</a>에서 AI의 답을 붙여 넣으면 확인할 수 있습니다.</p>${regionList(root)}<p class="source"><a href="${GENRANK}/c/${answers.category.key}">GenRank.com 동물병원 카테고리</a>, ${dayText(week)} 주 측정.</p>`,
 });
@@ -230,11 +232,13 @@ await page('found/', { og: 'found', title: `AI의 답에 나온 폐업 동물병
 await page('', { file: '404.html', root: SITE, title: '없는 주소입니다 | 가기 전에', description: '주소를 다시 확인하세요.', body: `<h1>없는 주소입니다</h1><p>AI의 답은 매주 바뀌어, 지난주에 있던 병원 화면이 사라졌을 수 있습니다.</p><p><a href="${SITE}">첫 화면에서 병원 이름으로 확인하기</a></p>` });
 
 // ---- 공유할 때 보이는 그림. 여기서는 그릴 내용만 적고, tools/og.js가 PNG로 만든다.
-const SIGN_BOX = [16, 262, 358, 412];
+const SIGN_BOX = [SIGN.x, SIGN.y, SIGN.w, SIGN.h];
 await out('og/list.json', JSON.stringify([
   { name: 'home', title: '아픈 밤에 찾지 말고 잠금화면에 걸어 두세요', note: 'AI가 알려준 동물병원에서 문 닫은 곳을 뺐습니다', svg: signOf(sampleRegion, SIGN_BOX) },
   ...regions.map((r) => ({ name: r.slug, title: `${r.label}, 아픈 밤에 전화할 세 곳`, note: summary(r.judged), svg: signOf(r, SIGN_BOX) })),
   ...questions.map((q) => ({ name: q.slug, title: q.text, note: `AI가 답한 ${q.judged.length}곳. ${summary(q.judged)}`, svg: '' })),
+  { name: 'category', title: '동물병원, AI에게 어떻게 물어보셨나요?', note: questions.slice(0, 4).map((q) => q.text).join(' / '), svg: '' },
+  { name: 'regions', title: `AI가 답한 동물병원, ${regions.length}개 지역`, note: summary(everyone), svg: '' },
   { name: 'found', title: `AI의 답에 나온 폐업 동물병원 ${closed.length}곳`, note: closed.slice(0, 6).map((x) => `${x.r.label} ${x.name}`).join(', '), svg: '' },
 ]));
 
