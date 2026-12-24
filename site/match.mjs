@@ -82,8 +82,8 @@ export function judge(name, rows, region, roads = []) {
     if (old[STATUS] !== 1) return { state: 'paused', row: old };
     const at = building(old[ADDRESS]);
     const next = (at && live.find((r) => building(r[ADDRESS]) === at)) || null;
-    // 그 자리에 새 병원이 없으면 가장 가까운 영업 중 병원을 대신 알려 준다. 전화번호가 있는 곳을 먼저 고른다.
-    const [close = null] = next || !old[X] ? [] : near(live.filter((r) => r[PHONE]), [old[X], old[Y]], 1);
+    // 그 자리에 새 병원이 없거나 그 병원의 전화번호가 없으면 가장 가까운 영업 중 병원을 대신 알려 준다. 전화번호가 있는 곳을 먼저 고른다.
+    const [close = null] = next?.[PHONE] || !old[X] ? [] : near(live.filter((r) => r[PHONE]), [old[X], old[Y]], 1);
     return { state: 'closed', row: old, next, close, address: told(old) };
   }
   const there = alike ?? live.find(told) ?? live.find((r) => { const k = nameKey(r[NAME]); return stem(k).length >= 2 && stem(k) !== k && want.some((w) => w.startsWith(k)); });
@@ -144,7 +144,9 @@ export function toTM(lat, lon) {
   return [200000 + n * (A + (1 - t + c) * A ** 3 / 6 + (5 - 18 * t + t ** 2 + 72 * c - 58 * ep) * A ** 5 / 120),
     500000 + arc(la) - arc(38 * rad) + n * Math.tan(la) * (A ** 2 / 2 + (5 - t + 9 * c + 4 * c ** 2) * A ** 4 / 24)];
 }
-export const near = (rows, [x, y], count) => rows.filter((r) => isOpen(r) && r[X]).map((row) => ({ row, km: Math.hypot(row[X] - x, row[Y] - y) / 1000 })).sort((a, b) => a.km - b.km).slice(0, count);
+/** 축협, 가축, 야생동물 진료소는 개나 고양이를 데려갈 곳으로 권하지 않는다. */
+export const forPets = (row) => !/축협|축산|가축|낙농|농협|농업협동|양돈|양계|한우(?!리)|야생|수산|수생|산업동물|대동물\s?병원$/.test(row[NAME].replace(/(현|교|첨성|영|다)대동물|경북대동물|신대동물/, ''));
+export const near = (rows, [x, y], count) => rows.filter((r) => isOpen(r) && r[X] && forPets(r)).map((row) => ({ row, km: Math.hypot(row[X] - x, row[Y] - y) / 1000 })).sort((a, b) => a.km - b.km).slice(0, count);
 
 export const showPhone = (phone) => (phone.startsWith('02') ? phone.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3') : phone.replace(/^(\d{3,4}?)(\d{3,4})(\d{4})$/, '$1-$2-$3'));
 export const showDate = (date) => (date ? date.split('-').map(Number).join('. ') : '');

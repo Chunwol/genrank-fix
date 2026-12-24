@@ -129,7 +129,7 @@ aside h2 { font-size: 1.15rem; margin-top: 2rem; }
 .places li { border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
 .places a { color: var(--ink); text-decoration: none; padding-block: .65rem; flex: 1; }
 .places a:hover { text-decoration: underline; }
-.places b { color: var(--stop); font-size: .85rem; white-space: nowrap; }
+.places a.n { flex: none; color: var(--stop); font-weight: 700; font-size: .85rem; white-space: nowrap; text-decoration: underline; }
 .table { overflow-x: auto; margin-top: 1rem; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: .65rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }

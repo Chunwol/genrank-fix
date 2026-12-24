@@ -1,5 +1,5 @@
 // 빌드한 HTML과 브라우저가 똑같이 그리는 조각들. 모두 문자열을 돌려주고, 밖에서 온 글자는 esc를 거친다.
-import { ADDRESS, CLOSED, LICENSED, NAME, PHONE, STATUS, X, Y, findLink, mapLink, placeOf, sayDate, showDate, showPhone, whereIs } from './match.mjs';
+import { ADDRESS, CLOSED, LICENSED, NAME, PHONE, STATUS, X, Y, findLink, forPets, mapLink, placeOf, sayDate, showDate, showPhone, whereIs } from './match.mjs';
 
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const GENRANK = 'https://www.genrank.com/ko-kr';
@@ -32,10 +32,14 @@ export function explain(name, j, regionLabel) {
 /** 바로 갈 수 있는 병원의 전화·길 찾기·저장 단추. */
 export function actions(row, other = false) {
   const phone = row[PHONE];
-  return `<p class="do">${phone ? `<a class="call" href="tel:${esc(phone)}" aria-label="${esc(row[NAME])}에 전화 ${esc(showPhone(phone))}">${other ? `${esc(row[NAME])}에 전화` : `<span>전화</span> ${esc(showPhone(phone))}`}</a>` : ''}<a href="${esc(mapLink(row[NAME], row[ADDRESS]))}" aria-label="${esc(row[NAME])} 지도에서 보기">지도</a><button type="button" data-save="${esc(JSON.stringify(row))}" hidden>저장</button></p>`;
+  return `<p class="do">${phone ? `<a class="call" href="tel:${esc(phone)}" aria-label="${esc(called(row[NAME]))}에 전화 ${esc(showPhone(phone))}">${other ? `${esc(called(row[NAME]))}에 전화` : `<span>전화</span> ${esc(showPhone(phone))}`}</a>` : ''}<a href="${esc(mapLink(row[NAME], row[ADDRESS]))}" aria-label="${esc(called(row[NAME]))} 지도에서 보기">지도</a><button type="button" data-save="${esc(JSON.stringify(row))}" hidden>저장</button></p>`;
 }
 
-export const goTo = (j) => (j.state === 'closed' || j.state === 'paused' ? j.next ?? j.close?.row : j.row) ?? null;
+export const goTo = (j) => (j.state === 'closed' || j.state === 'paused' ? (j.next?.[PHONE] ? j.next : j.close?.row ?? j.next) : j.row) ?? null;
+// '서울'처럼 이름만 적힌 병원은 지역으로 읽히지 않게 따옴표로 묶는다.
+const called = (name) => (/병원|의료|메디|메딕|센터|클리닉|진료/.test(name) ? name : `'${name}' 병원`);
+/** 폐업한 곳 대신 갈 병원. 같은 건물이 아니면 얼마나 떨어져 있는지 먼저 적는다. */
+export const instead = (j) => { const row = goTo(j); return row ? `${row === j.close?.row ? `<p class="next">가장 가까운 영업 중 병원(${kmText(j.close.km)}): <b>${esc(row[NAME])}</b></p>` : ''}${actions(row, true)}` : ''; };
 const kmText = (km) => (km < 1 ? `${Math.max(Math.round(km * 10) * 100, 100)}m` : `${km < 10 ? km.toFixed(1) : Math.round(km)}km`);
 
 /** 확인 결과 한 줄. ai: { count, total, slug } 는 이번 주 GenRank.com 측정에 나온 이름일 때만 있다. */
@@ -50,7 +54,7 @@ export function resultRow(name, j, { region, root, week, ai = null, tag = 'h3', 
 <p>${esc(explain(name, j, region))}</p>
 ${address ? `<p class="where">${esc(region === '전국' ? address : address.replace(/^\S+(특별자치도|통합특별시|광역시|특별시|도) /, ''))}${km === null ? '' : ` <b>${kmText(km)}</b>`}</p>` : ''}
 ${ai ? `<p class="ai"><a href="${esc(entityUrl(ai.slug))}">AI ${ai.total}곳 중 ${ai.count}곳이 답함</a>, GenRank.com ${dayText(week)} 주</p>` : ''}
-${target ? `${gone ? `${j.next ? '' : `<p class="next">가장 가까운 영업 중 병원(${kmText(j.close.km)}): <b>${esc(target[NAME])}</b></p>`}` : ''}${actions(target, gone)}` : j.state === 'unknown' || j.state === 'many' || gone ? `<p class="do"><a href="${esc(findLink(name, region))}">지도에서 찾기</a></p>` : ''}
+${target ? (gone ? instead(j) : actions(target)) : j.state === 'unknown' || j.state === 'many' || gone ? `<p class="do"><a href="${esc(findLink(name, region))}">지도에서 찾기</a></p>` : ''}
 </div></li>`;
 }
 
@@ -66,7 +70,7 @@ export function summary(judged) {
 
 /** 인허가 좌표로 그린 동네 지도. 바탕 지도 없이 주소의 동 이름을 병원들의 가운데에 적는다. */
 export function mapSvg(rows, judged, label, { me = null, question = null, week = null } = {}) {
-  const open = rows.filter((r) => r[STATUS] === 0 && r[X]);
+  const open = rows.filter((r) => r[STATUS] === 0 && r[X] && forPets(r));
   if (open.length < 3) return '';
   const sorted = (i) => open.map((r) => r[i]).sort((a, b) => a - b);
   const pick = (list, q) => list[Math.round((list.length - 1) * q)];
@@ -98,7 +102,7 @@ ${named.size < 4 ? [...named].map((r) => { const p = at(r[X], r[Y]); return seen
 ${marks.filter(({ j }) => j.state === 'closed').map(({ name, j }) => { const [x, y] = at(j.row[X], j.row[Y]); return seen([x, y]) ? `<g class="gone" transform="translate(${x} ${y})"><title>${esc(name)}, 폐업</title><path d="M-6-6 6 6M6-6-6 6"/><text y="19">${esc(name)}</text></g>` : ''; }).join('')}
 ${here && seen(here) ? `<g class="me" transform="translate(${here[0]} ${here[1]})"><circle r="7"/><text y="-11">내 위치</text></g>` : ''}
 <path class="bar" d="M14 ${H - 12}h${(bar * 1000 * scale).toFixed(1)}"/><text class="bar-text" x="14" y="${H - 17}">${bar < 1 ? `${bar * 1000}m` : `${bar}km`}</text>
-</svg><figcaption><span class="k named">${question ? `<a href="${esc(question)}">AI가 답한 곳</a>(${dayText(week)} 주)` : '확인한 곳'}</span><span class="k other">그 밖에 영업 중인 곳</span><span class="k gone">폐업한 곳</span>${rows.filter((r) => r[STATUS] === 0).length > open.length ? `<span>좌표가 기록에 없는 ${rows.filter((r) => r[STATUS] === 0).length - open.length}곳은 뺐습니다</span>` : ''}</figcaption></figure>`;
+</svg><figcaption><span class="k named">${question ? `<a href="${esc(question)}">AI가 답한 곳</a>(${dayText(week)} 주)` : '확인한 곳'}</span><span class="k other">그 밖에 영업 중인 곳</span><span class="k gone">폐업한 곳</span>${rows.filter((r) => r[STATUS] === 0 && forPets(r)).length > open.length ? `<span>좌표가 기록에 없는 ${rows.filter((r) => r[STATUS] === 0 && forPets(r)).length - open.length}곳은 뺐습니다</span>` : ''}</figcaption></figure>`;
 }
 
 /** 붙여 넣은 답을 그대로 보여 주되 병원 이름마다 확인한 결과를 찍는다. */

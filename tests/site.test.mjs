@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
-import { areaOf, building, judge, nameKey, namesIn, roadAfter, roadsIn, showPhone, toTM } from '../site/match.mjs';
+import { areaOf, building, forPets, judge, nameKey, namesIn, roadAfter, roadsIn, showPhone, toTM } from '../site/match.mjs';
 import { checkAnswers } from '../tools/check-data.mjs';
-import { esc, mapSvg, resultRow, stamped, summary } from '../site/view.mjs';
+import { esc, mapSvg, goTo, resultRow, stamped, summary } from '../site/view.mjs';
 
 const row = (name, status, address, closed = '', x = 1, y = 1) => [name, status, '2020-01-01', closed, address, '0331234567', x, y];
 const area = { sido: '강원특별자치도', sigungu: '춘천시' };
@@ -122,4 +122,18 @@ test('지역 없이 물은 이름이 여러 곳이면 한 곳으로 단정하지
   assert.equal(judge('한빛동물병원 (수원)', twins, nation).row, twins[1]);
   assert.equal(judge('한빛동물병원', twins, nation, ['테헤란로1']).row, twins[0]);
   assert.equal(judge('한빛동물병원', twins.slice(1), nation).state, 'open');
+});
+
+test('대신 갈 병원으로 가축 병원이나 전화번호 없는 곳만 알려 주지 않는다', () => {
+  const at = (name, status, address, phone, x) => [name, status, '2010-01-01', status ? '2026-05-01' : '', address, phone, x, 1];
+  const rows = [at('봄동물병원', 1, '강원특별자치도 춘천시 가로 1', '', 1), at('새봄의료센터', 0, '강원특별자치도 춘천시 가로 1', '', 1),
+    at('춘천축협동물병원', 0, '강원특별자치도 춘천시 가로 2', '0331', 2), at('서울', 0, '강원특별자치도 춘천시 나로 9', '0332222222', 900)];
+  const j = judge('봄동물병원', rows, area);
+  assert.equal(j.state, 'closed');
+  assert.equal(j.next[0], '새봄의료센터');
+  assert.equal(goTo(j)[0], '서울');
+  const html = resultRow('봄동물병원', j, { region: '춘천시', root: './', week: '2026-12-20' });
+  assert.match(html, /가장 가까운 영업 중 병원\(900m\)/);
+  assert.match(html, /&#39;서울&#39; 병원에 전화/);
+  assert.equal(['다대동물병원', '현대동물병원', '한우리동물병원', '서울대학교 대동물병원'].filter((n) => forPets([n])).length, 3);
 });
