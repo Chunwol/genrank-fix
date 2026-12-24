@@ -7,6 +7,7 @@ const shards = new Map();
 let index = null;
 let me = null;
 let turn = 0;
+const LAST = 'gagijeone.region';
 let copyText = null;
 // 답을 넣은 뒤 사람이 직접 고른 지역은 글에 나온 도시 이름으로 바꾸지 않는다.
 let picked = false;
@@ -99,6 +100,7 @@ async function check() {
 
 /** 답이 없어도 지역만 고르면 그 지역에서 AI가 답한 병원을 바로 보여 준다. */
 async function showRegion() {
+  try { localStorage.setItem(LAST, $('region').value); } catch { /* 저장이 막힌 브라우저에서는 매번 고른다 */ }
   await withStatus(async () => {
     await getIndex();
     const region = chosen();
@@ -107,7 +109,7 @@ async function showRegion() {
     const judged = named.map(([, , name, roads = []]) => ({ name, j: judge(name, rows, region, roads) })).sort(byState);
     const open = live(rowsIn(rows, region)).length;
     return () => paint({ region, rows, judged, title: judged.length ? `${region.label}, AI가 답한 병원 ${judged.length}곳` : `${region.label}, 영업 중인 동물병원 ${open}곳`,
-      sum: judged.length ? summary(judged) : 'AI가 준 답을 붙여 넣으면 이 기록과 맞춰 봅니다. 아래는 그중 일부입니다.' });
+      sum: judged.length ? `${summary(judged)}${areaNow(region).diff.some(Boolean) ? ` 지난주보다 새로 나온 이름 ${areaNow(region).diff[0]}개, 빠진 이름 ${areaNow(region).diff[1]}개.` : ''}` : 'AI가 준 답을 붙여 넣으면 이 기록과 맞춰 봅니다. 아래는 그중 일부입니다.' });
   }, showRegion);
 }
 
@@ -217,6 +219,10 @@ if ($('check')) {
   $('answer').addEventListener('input', () => { picked = false; });
   $('region').addEventListener('change', () => { picked = true; if ($('answer').value.trim()) check(); else showRegion(); });
   $('locate').addEventListener('click', locate);
+  // 다시 온 사람에게는 지난번에 고른 지역의 이번 주 결과를 먼저 보여 준다.
+  let last = null;
+  try { last = localStorage.getItem(LAST); } catch { /* 저장이 막힌 브라우저 */ }
+  if (last && [...$('region').options].some((o) => o.value === last)) { $('region').value = last; picked = true; showRegion(); }
   copyText = $('copy').dataset.text;
   $('copy').hidden = false;
   $('copy').addEventListener('click', async () => {

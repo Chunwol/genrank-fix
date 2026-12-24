@@ -68,7 +68,7 @@ const read = (file) => readFile(new URL(file, dist), 'utf8');
 test('첫 HTML에 결과, 측정 주, GenRank.com 링크가 들어 있다', built, async () => {
   const { week } = JSON.parse(await readFile(new URL('../data/answers.json', import.meta.url), 'utf8'));
   const [, m, d] = week.split('-').map(Number);
-  for (const file of ['index.html', 'r/chuncheon/index.html', 'found/index.html', 'ai/index.html']) {
+  for (const file of ['index.html', 'r/chuncheon/index.html', 'found/index.html', 'c/services-pets-vets/index.html', 'q/pets-vets-best-24h-emergency/index.html']) {
     const html = await read(file);
     assert.match(html, new RegExp(`${m}월 ${d}일 주`), file);
     assert.match(html, /https:\/\/www\.genrank\.com\/ko-kr\/(q|c|e)\//, file);
@@ -112,4 +112,14 @@ test('다음 병원의 주소를 앞 병원의 주소로 읽지 않는다', () =
   const text = '1. 가나동물병원: 친절해요\n2. 다라동물병원 - 나로 3 근처';
   assert.deepEqual(roadAfter(text, '가나동물병원', ['가나동물병원', '다라동물병원']), []);
   assert.deepEqual(roadAfter(text, '다라동물병원', ['가나동물병원', '다라동물병원']), ['나로3']);
+});
+
+test('지역 없이 물은 이름이 여러 곳이면 한 곳으로 단정하지 않는다', () => {
+  const row = (name, address) => [name, 0, '2010-01-01', '', address, '', 0, 0];
+  const twins = [row('한빛동물병원', '서울특별시 강남구 테헤란로 1'), row('한빛동물병원', '경기도 수원시 팔달구 정조로 2')];
+  const nation = { sido: '', sigungu: '' };
+  assert.deepEqual(judge('한빛동물병원', twins, nation), { state: 'many', count: 2 });
+  assert.equal(judge('한빛동물병원 (수원)', twins, nation).row, twins[1]);
+  assert.equal(judge('한빛동물병원', twins, nation, ['테헤란로1']).row, twins[0]);
+  assert.equal(judge('한빛동물병원', twins.slice(1), nation).state, 'open');
 });

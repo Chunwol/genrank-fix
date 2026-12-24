@@ -4,7 +4,7 @@
 
 밤에 강아지나 고양이가 갑자기 아파 ChatGPT에게 "근처 동물병원 추천해 줘"라고 물은 보호자가, 답을 들고 집을 나서기 직전에 여는 사이트입니다. 받은 답을 그대로 붙여 넣으면 전국 동물병원 인허가 기록 10,699건과 맞춰 폐업한 곳, 이름이 바뀐 곳, 다른 도시에 있는 곳을 가려냅니다. 영업 중인 곳은 바로 전화할 수 있습니다.
 
-**[바로 써 보기](https://chunwol.github.io/genrank-fix/)** | [춘천 결과](https://chunwol.github.io/genrank-fix/r/chuncheon/) | [AI의 답에 나온 폐업 병원](https://chunwol.github.io/genrank-fix/found/) | [AI별 비교](https://chunwol.github.io/genrank-fix/ai/)
+**[바로 써 보기](https://chunwol.github.io/genrank-fix/)** | [춘천 결과](https://chunwol.github.io/genrank-fix/r/chuncheon/) | [AI의 답에 나온 폐업 병원](https://chunwol.github.io/genrank-fix/found/)
 
 ![컴퓨터에서 본 첫 화면](docs/img/home-pc.png)
 
@@ -29,7 +29,7 @@ GenRank.com에는 영업 상태가 없고, 인허가 기록에는 AI의 답이 �
 - **내 위치로.** 휴대폰 위치에서 가까운 영업 중 병원 5곳을 거리순으로 보여 줍니다. 위치도 기기 안에서만 씁니다.
 - **전화, 지도, 연락처.** 결과에서 바로 전화하고, 연락처 파일을 받아 휴대폰에 넣어 둘 수 있습니다.
 - **저장한 병원 다시 확인.** 다시 열면 새 인허가 기록으로 아직 영업 중인지 봐 줍니다. 매달 확인할 날을 달력에 넣을 수 있습니다.
-- **매주 달라진 점.** 지역 화면에 지난주와 달라진 추천, 최근 석 달 사이 새로 열거나 닫은 병원이 나옵니다.
+- **매주 달라진 점.** 다시 열면 지난번에 고른 지역의 이번 주 결과부터 보이고, 지난주보다 새로 나온 이름과 빠진 이름 수를 알려 줍니다. 지역 화면에 지난주와 달라진 추천, 최근 석 달 사이 새로 열거나 닫은 병원이 나옵니다.
 
 ## 주소
 
@@ -39,7 +39,6 @@ GenRank.com에는 영업 상태가 없고, 인허가 기록에는 AI의 답이 �
 | 전국 질문 8개(야간 응급, 고양이, 특수동물 등) | `/q/pets-vets-best-24h-emergency/` | 질문 `/ko-kr/q/…` |
 | 동물병원 카테고리 | `/c/services-pets-vets/` | 카테고리 `/ko-kr/c/services-pets-vets` |
 | 답에 나온 병원 | `/h/리본동물의료센터-chuncheon/` | 브랜드 `/ko-kr/e/…` |
-| AI 6곳 | `/ai/gpt-6-luna/` | 카테고리 `/ko-kr/c/services-pets-vets` |
 | 폐업·이름 바뀜·다른 지역 | `/found/` | 질문별 답변 원문 |
 
 모든 화면은 자바스크립트 없이도 결과와 측정 주, 출처 링크가 보이는 HTML입니다.

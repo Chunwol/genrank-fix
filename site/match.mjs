@@ -46,9 +46,13 @@ const inside = (row, region) => {
 };
 export const rowsIn = (rows, region) => rows.filter((row) => inside(row, region));
 
+/** "예담동물병원 (대전 유성구·서울 은평구)"처럼 이름 옆에 적힌 지역이 이 주소와 맞는지. */
+const hinted = (name, row) => [...name.matchAll(/\(([^)]*)\)/g)].flatMap((m) => m[1].split(/[·,/]/))
+  .some((place) => { const words = place.trim().split(/\s+/).slice(0, 2).filter((w) => w.length > 1); return words.length > 0 && words.every((w) => row[ADDRESS].includes(w)); });
+
 /**
  * state: open 영업 중, similar 이름이 조금 다른 곳이 영업 중, renamed 옛 이름은 폐업이고 비슷한 이름이 영업 중,
- *        far 물어본 지역에는 없고 같은 시도의 다른 곳에서 영업 중, closed 폐업, paused 휴업·취소, unknown 기록에서 못 찾음
+ *        far 물어본 지역에는 없고 같은 시도의 다른 곳에서 영업 중, closed 폐업, paused 휴업·취소, many 같은 이름이 여러 곳, unknown 기록에서 못 찾음
  * 폐업은 이름이 똑같고 영업 중인 다른 후보가 없을 때만 붙인다.
  */
 export function judge(name, rows, region, roads = []) {
@@ -58,11 +62,15 @@ export function judge(name, rows, region, roads = []) {
   const branch = (row) => keys(row[NAME], region).some((k) => want.some((w) => stem(w).length >= 2 && k.startsWith(w)));
   const local = rowsIn(rows, region);
   const live = local.filter(isOpen);
-  const open = live.find(same) ?? live.find(branch);
+  const told = (row) => { const at = building(row[ADDRESS]); return Boolean(at) && roads.some((road) => at.endsWith(road)); };
+  // 지역 없이 물은 질문에서는 같은 이름이 여러 곳일 수 있다. 주소나 이름 옆 괄호의 지역으로 가려지지 않으면 한 곳으로 단정하지 않는다.
+  const twins = region.sido ? [] : [...new Map(live.filter(same).map((r) => [building(r[ADDRESS]) || r[ADDRESS], r])).values()];
+  const [only, second] = twins.length > 1 ? [twins.filter(told), twins.filter((r) => hinted(name, r))].find((l) => l.length === 1) ?? twins : [];
+  if (second) return { state: 'many', count: twins.length };
+  const open = only ?? live.find(same) ?? live.find(branch);
   if (open) return { state: 'open', row: open };
 
   const gone = local.filter((r) => !isOpen(r) && same(r)).sort((a, b) => b[CLOSED].localeCompare(a[CLOSED]));
-  const told = (row) => { const at = building(row[ADDRESS]); return Boolean(at) && roads.some((road) => at.endsWith(road)); };
   const old = gone.find(told) ?? gone[0] ?? null;
   const elsewhere = rows.find((r) => isOpen(r) && same(r));
   if (elsewhere && !(old && told(old))) return { state: 'far', row: elsewhere, old };

@@ -32,8 +32,10 @@ section > h2 + p, section > p + h2 { margin-top: .5rem; }
 .sign { background: var(--sign); color: #fff; border-radius: 14px; padding: 7px; }
 .sign h1 { border: 2px solid #fff; border-radius: 9px; padding: clamp(1.1rem, 5vw, 2.6rem) clamp(1rem, 4.5vw, 2.6rem); }
 .hero .sign { display: grid; }
-.plate { display: none; }
-@media (min-width: 60rem) { .hero .sign { grid-template-columns: 1fr auto; gap: 7px; } .plate { display: grid; align-content: center; gap: .25rem; background: var(--paper); color: var(--ink); border-radius: 9px; padding: 1rem 1.8rem; text-decoration: none; font-size: .95rem; line-height: 1.5; } .plate b { color: var(--stop); font-weight: 900; font-size: 2.1rem; line-height: 1.2; } .plate:hover span { text-decoration: underline; } }
+.plate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem; background: var(--paper); border-radius: 0 0 8px 8px; margin-top: 5px; padding: .35rem .9rem; font-size: .88rem; color: var(--ink); }
+.plate b { color: var(--stop); font-weight: 900; font-size: 1.05rem; }
+.plate span { display: none; }
+@media (min-width: 60rem) { .hero .sign { grid-template-columns: 1fr auto; gap: 7px; } .plate { display: grid; align-content: center; gap: .25rem; background: var(--paper); color: var(--ink); border-radius: 9px; margin: 0; padding: 1rem 1.8rem; font-size: .95rem; line-height: 1.5; } .plate b { color: var(--stop); font-weight: 900; font-size: 2.1rem; line-height: 1.2; } .plate span { display: block; } }
 .sign.small { display: inline-flex; align-items: stretch; margin-top: 1rem; }
 .sign.small p { display: grid; place-items: center; background: #fff; color: var(--sign); font-weight: 700; border-radius: 9px 0 0 9px; padding: 0 1rem; white-space: nowrap; }
 .sign.small h1 { border-radius: 0 9px 9px 0; padding: .7rem 1.2rem; font-size: clamp(1.4rem, 5.6vw, 2.3rem); }
@@ -68,8 +70,8 @@ mark { background: none; color: inherit; font-weight: 700; box-shadow: inset 0 -
 mark b { display: inline-block; margin: 0 .3rem; padding: 0 .4rem; border-radius: 4px; font-size: .78rem; line-height: 1.7; background: var(--go); color: #fff; white-space: nowrap; }
 mark.closed, mark.paused { text-decoration: line-through 2px var(--stop); box-shadow: none; }
 mark.closed b, mark.paused b { background: var(--paper); color: var(--stop); border: 2px solid; transform: rotate(-4deg); font-weight: 900; }
-mark.unknown, mark.similar, mark.far, mark.renamed { box-shadow: inset 0 -.5em #ffeb95; }
-mark.unknown b, mark.similar b, mark.far b, mark.renamed b { background: var(--care); color: var(--ink); }
+mark.unknown, mark.many, mark.similar, mark.far, mark.renamed { box-shadow: inset 0 -.5em #ffeb95; }
+mark.unknown b, mark.many b, mark.similar b, mark.far b, mark.renamed b { background: var(--care); color: var(--ink); }
 blockquote { margin: .6rem 0; background: var(--paper); border-radius: 6px; padding: .7rem .9rem; max-width: 42rem; }
 blockquote cite { display: block; font-style: normal; font-size: .85rem; color: var(--soft); margin-top: .2rem; }
 .asks { margin-top: 1rem; border-top: 2px solid var(--ink); max-width: 46rem; }
@@ -143,7 +145,7 @@ summary { cursor: pointer; font-weight: 700; padding: .7rem 0; }
 footer { margin-top: 5rem; padding-block: 2rem 3rem; border-top: 2px solid var(--ink); font-size: .92rem; }
 footer p { max-width: 50rem; margin-bottom: .7rem; }
 footer a { margin-right: .6rem; }
-@media (max-width: 30rem) { th, td { padding-inline: .25rem; font-size: .88rem; } thead th { white-space: normal; font-size: .78rem; vertical-align: bottom; } th:first-child { white-space: normal; } .row { grid-template-columns: 4.7rem minmax(0, 1fr); gap: 0 .8rem; } .stamp { font-size: .7rem; } .closed > .stamp span { white-space: nowrap; letter-spacing: -.04em; } .closed > .stamp b { font-size: 1.1rem; } .stamp b { font-size: .82rem; } .row .do { gap: .3rem; } .do .call { flex: 1 1 7rem; white-space: normal; text-align: center; line-height: 1.3; } .do a:not(.call), .do button { white-space: nowrap; } .do a, .do button { padding-inline: .55rem; font-size: .86rem; } #saved .do, .unknown .do { flex-wrap: wrap; } .ask textarea { height: 5.2rem; } .top { padding-block: .1rem; flex-wrap: nowrap; } .top nav { flex-wrap: nowrap; gap: 0 1rem; } main > .hero { margin-top: 0; } .sign { padding: 5px; } .sign h1 { padding: .8rem .9rem; } .lead { font-size: 1rem; line-height: 1.55; } .pick { margin-bottom: .6rem; } .go { margin-top: .7rem; } .go button { padding-inline: .7rem; } #status { margin-top: .3rem; min-height: 0; } .hint { margin-top: .3rem; font-size: .84rem; } .lead { margin-top: .8rem; } main > .hero + .desk { margin-top: 1.2rem; } .desk { gap: 1.6rem; } .top nav { gap: 0 .9rem; } }
+@media (max-width: 30rem) { th, td { padding-inline: .25rem; font-size: .88rem; } thead th { white-space: normal; font-size: .78rem; vertical-align: bottom; } th:first-child { white-space: normal; } .row { grid-template-columns: 4.7rem minmax(0, 1fr); gap: 0 .8rem; } .stamp { font-size: .7rem; } .closed > .stamp span { white-space: nowrap; letter-spacing: -.04em; } .closed > .stamp b { font-size: 1.1rem; } .stamp b { font-size: .82rem; } .row:has(> .stamp) .do { margin-left: -5.5rem; } .row .do { gap: .4rem; } .do .call { flex: 1 1 7rem; white-space: normal; text-align: center; line-height: 1.3; } .do a:not(.call), .do button { white-space: nowrap; } .do a, .do button { padding-inline: .55rem; font-size: .86rem; } #saved .do, .unknown .do, .many .do { flex-wrap: wrap; } .ask textarea { height: 5.2rem; } .top { padding-block: .1rem; flex-wrap: nowrap; } .top nav { flex-wrap: nowrap; gap: 0 1rem; } main > .hero { margin-top: 0; } .sign { padding: 5px; } .sign h1 { padding: .8rem .9rem; } .lead { font-size: 1rem; line-height: 1.55; } .pick { margin-bottom: .6rem; } .go { margin-top: .7rem; } .go button { padding-inline: .7rem; } #status { margin-top: .3rem; min-height: 0; } .hint { margin-top: .3rem; font-size: .84rem; } .lead { margin-top: .8rem; } main > .hero + .desk { margin-top: 1.2rem; } .desk { gap: 1.6rem; } .top nav { gap: 0 .9rem; } }
 @media (prefers-reduced-motion: no-preference) { .closed > .stamp { animation: stamp .28s ease-out both; } @keyframes stamp { from { opacity: 0; transform: rotate(-7deg) scale(1.5); } } }
 @media (max-width: 23.4rem) { .call span { display: none; } }
 .call span { margin-right: .3em; }
