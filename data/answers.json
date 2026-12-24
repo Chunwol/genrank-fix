@@ -2,7 +2,7 @@
  "source": "GenRank.com",
  "week": "2026-12-20",
  "previous": "2026-12-13",
- "saved": "2026-12-24T01:17:04.369Z",
+ "saved": "2026-12-24T02:35:27.548Z",
  "category": {
   "key": "services-pets-vets",
   "name": "동물병원"
@@ -38,6 +38,32 @@
    "name": "Naver AI Briefing",
    "provider": "Naver"
   }
+ ],
+ "phones": [
+  [
+   560,
+   98
+  ],
+  [
+   285,
+   0
+  ],
+  [
+   191,
+   182
+  ],
+  [
+   348,
+   85
+  ],
+  [
+   521,
+   0
+  ],
+  [
+   226,
+   0
+  ]
  ],
  "sample": {
   "region": "chuncheon",

@@ -131,7 +131,7 @@ AI 검색용으로 사이트를 점검하는 스킬은 이미 많습니다. [geo
 npm test
 ```
 
-`node tools/exams.mjs`는 체험 페이지의 문제를 GenRank.com API로 새로 받습니다.
+`node tools/exams.js`는 체험 페이지의 문제를 GenRank.com API로 새로 받습니다.
 
 체험 페이지와 스킬은 같은 점검 코드([core.mjs](../skills/genrank-fix/scripts/core.mjs))를 씁니다.
 

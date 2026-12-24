@@ -21,7 +21,6 @@ h3 { font-weight: 700; font-size: 1.1rem; line-height: 1.4; }
 .top nav a { color: var(--ink); text-decoration: none; padding-block: .6rem; font-size: .95rem; white-space: nowrap; }
 .top nav a:hover { text-decoration: underline; }
 main > section, main > .desk { margin-top: clamp(2.5rem, 7vw, 4.5rem); }
-main > .hero { margin-top: .4rem; }
 main > h1 { margin-top: 1.5rem; }
 main > h2 { margin-top: 2.5rem; }
 main p { max-width: 42rem; }
@@ -31,37 +30,26 @@ section > h2 + p, section > p + h2 { margin-top: .5rem; }
 /* 안내 표지판 */
 .sign { background: var(--sign); color: #fff; border-radius: 14px; padding: 7px; }
 .sign h1 { border: 2px solid #fff; border-radius: 9px; padding: clamp(1.1rem, 5vw, 2.6rem) clamp(1rem, 4.5vw, 2.6rem); }
-.hero .sign { display: grid; }
-.plate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem; background: var(--paper); border-radius: 0 0 8px 8px; margin-top: 5px; padding: .35rem .9rem; font-size: .88rem; color: var(--ink); }
-.plate b { color: var(--stop); font-weight: 900; font-size: 1.05rem; }
-.plate span { display: none; }
-@media (min-width: 60rem) { .hero .sign { grid-template-columns: 1fr auto; gap: 7px; } .plate { display: grid; align-content: center; gap: .25rem; background: var(--paper); color: var(--ink); border-radius: 9px; margin: 0; padding: 1rem 1.8rem; font-size: .95rem; line-height: 1.5; } .plate b { color: var(--stop); font-weight: 900; font-size: 2.1rem; line-height: 1.2; } .plate span { display: block; } }
 .sign.small { display: inline-flex; align-items: stretch; margin-top: 1rem; }
 .sign.small p { display: grid; place-items: center; background: #fff; color: var(--sign); font-weight: 700; border-radius: 9px 0 0 9px; padding: 0 1rem; white-space: nowrap; }
 .sign.small h1 { border-radius: 0 9px 9px 0; padding: .7rem 1.2rem; font-size: clamp(1.4rem, 5.6vw, 2.3rem); }
-.lead { text-wrap: pretty; font-size: clamp(1.05rem, 3.6vw, 1.2rem); margin-top: 1.1rem; }
+.lead { text-wrap: balance; font-size: clamp(1.05rem, 3.6vw, 1.2rem); margin-top: 1.1rem; }
 .lead + p { margin-top: 1rem; }
 
 .desk { display: grid; gap: 2.5rem; }
-main > .hero + .desk { margin-top: 1.6rem; }
-@media (min-width: 60rem) { .home { align-content: start; } .desk { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3.5rem; align-items: start; } .desk.home { grid-template: "ask results" auto "check results" 1fr / minmax(0, 5fr) minmax(0, 6fr); row-gap: 3rem; } .home .ask { grid-area: ask; } .home #results { grid-area: results; } .home #answer-check { grid-area: check; } .desk.wide { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+@media (min-width: 60rem) { .desk { gap: 3.5rem; align-items: start; } .desk.wide { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
 
 label { font-weight: 700; }
-select, textarea, button, .do a { font: inherit; color: inherit; }
-select, textarea { background: var(--paper); border: 1.5px solid var(--ink); border-radius: 6px; }
+select, textarea, button, .button, .do a { font: inherit; color: inherit; }
+select, textarea, input { background: var(--paper); border: 1.5px solid var(--ink); border-radius: 6px; }
 select { min-height: 48px; padding: 0 .7rem; min-width: 0; flex: 1 1 8rem; }
 textarea { display: block; width: 100%; padding: .8rem .9rem; margin-top: .35rem; line-height: 1.6; resize: vertical; }
-button, .do a { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1rem; background: transparent; border: 1.5px solid var(--ink); border-radius: 6px; font-weight: 700; text-decoration: none; color: var(--ink); cursor: pointer; }
-button:hover, .do a:hover { background: var(--ink); color: #fff; }
+button, .button, .do a { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1rem; background: transparent; border: 1.5px solid var(--ink); border-radius: 6px; font-weight: 700; text-decoration: none; color: var(--ink); cursor: pointer; }
+button:hover, .button:hover, .do a:hover { background: var(--ink); color: #fff; }
 button.main { background: var(--sign); border-color: var(--sign); color: #fff; flex: 1; font-size: 1.1rem; min-height: 54px; }
 button.main:hover { background: var(--ink); border-color: var(--ink); }
-.pick { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1rem; }
-.pick label { white-space: nowrap; }
-.pick button { padding-inline: .8rem; white-space: nowrap; }
 .hint { font-size: .9rem; color: var(--soft); margin-top: .5rem; }
 .go { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
-#status { min-height: 1.65em; margin-top: .7rem; font-weight: 700; }
-#results[aria-busy] #rows { opacity: .45; }
 .sum { font-size: 1.05rem; }
 
 /* 받은 답에 찍는 표시 */
@@ -129,7 +117,7 @@ aside h2 { font-size: 1.15rem; margin-top: 2rem; }
 .places li { border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
 .places a { color: var(--ink); text-decoration: none; padding-block: .65rem; flex: 1; }
 .places a:hover { text-decoration: underline; }
-.places a.n { flex: none; color: var(--stop); font-weight: 700; font-size: .85rem; white-space: nowrap; text-decoration: underline; }
+.places a.n { flex: none; padding-block: .75rem; color: var(--stop); font-weight: 700; font-size: .85rem; white-space: nowrap; text-decoration: underline; }
 .table { overflow-x: auto; margin-top: 1rem; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: .65rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -145,7 +133,75 @@ summary { cursor: pointer; font-weight: 700; padding: .7rem 0; }
 footer { margin-top: 5rem; padding-block: 2rem 3rem; border-top: 2px solid var(--ink); font-size: .92rem; }
 footer p { max-width: 50rem; margin-bottom: .7rem; }
 footer a { margin-right: .6rem; }
-@media (max-width: 30rem) { th, td { padding-inline: .25rem; font-size: .88rem; } thead th { white-space: normal; font-size: .78rem; vertical-align: bottom; } th:first-child { white-space: normal; } .row { grid-template-columns: 4.7rem minmax(0, 1fr); gap: 0 .8rem; } .stamp { font-size: .7rem; } .closed > .stamp span { white-space: nowrap; letter-spacing: -.04em; } .closed > .stamp b { font-size: 1.1rem; } .stamp b { font-size: .82rem; } .row:has(> .stamp) .do { margin-left: -5.5rem; } .row .do { gap: .4rem; } .do .call { flex: 1 1 7rem; white-space: normal; text-align: center; line-height: 1.3; } .do a:not(.call), .do button { white-space: nowrap; } .do a, .do button { padding-inline: .55rem; font-size: .86rem; } #saved .do, .unknown .do, .many .do { flex-wrap: wrap; } .ask textarea { height: 5.2rem; } .top { padding-block: .1rem; flex-wrap: nowrap; } .top nav { flex-wrap: nowrap; gap: 0 1rem; } main > .hero { margin-top: 0; } .sign { padding: 5px; } .sign h1 { padding: .8rem .9rem; } .lead { font-size: 1rem; line-height: 1.55; } .pick { margin-bottom: .6rem; } .go { margin-top: .7rem; } .go button { padding-inline: .7rem; } #status { margin-top: .3rem; min-height: 0; } .hint { margin-top: .3rem; font-size: .84rem; } .lead { margin-top: .8rem; } main > .hero + .desk { margin-top: 1.2rem; } .desk { gap: 1.6rem; } .top nav { gap: 0 .9rem; } }
-@media (prefers-reduced-motion: no-preference) { .closed > .stamp { animation: stamp .28s ease-out both; } @keyframes stamp { from { opacity: 0; transform: rotate(-7deg) scale(1.5); } } }
+/* 잠금화면 만들기. 첫 화면의 중심이고, 휴대폰에서는 제목, 고르기, 전화기 순서로 한 화면에 들어온다. */
+.maker { display: flex; flex-direction: column; gap: 1rem; margin-top: .6rem; }
+.maker h1 { font-size: clamp(1.75rem, 7.6vw, 3.4rem); }
+.maker .lead { margin-top: .7rem; }
+.who { display: grid; grid-template-columns: 1fr 1fr auto; gap: .5rem; align-items: end; }
+.who label { display: block; font-size: .85rem; line-height: 1.5; }
+.who select, .who input { width: 100%; min-height: 48px; padding: 0 .7rem; }
+.who button { white-space: nowrap; padding-inline: .7rem; }
+.phone { position: relative; width: min(100%, 20rem); margin-inline: auto; border: 9px solid #0a0f0d; border-bottom: 0; border-radius: 44px 44px 0 0; overflow: hidden; background: #0c1512; }
+.phone svg { display: block; width: 100%; height: auto; }
+.slot { position: absolute; left: 6%; width: 88%; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; }
+.slot:hover { background: rgb(255 255 255 / .12); }
+.slot:focus-visible { outline: 3px solid var(--care); outline-offset: -3px; }
+.ghost { position: absolute; left: 9.5%; width: 81%; display: flex; flex-direction: column; justify-content: center; background: #00583c; color: #fff; line-height: 1.45; pointer-events: none; opacity: 0; }
+.ghost span { font-size: .85rem; color: #cfe3da; }
+.ghost b { font-size: 1.2rem; font-weight: 900; }
+.ghost i { position: absolute; right: 0; top: 50%; font-style: normal; font-weight: 900; font-size: 1.05rem; color: var(--stop); background: #fff; border: 3px solid; border-radius: 6px; padding: .1rem .6rem; rotate: -8deg; translate: 0 -50%; white-space: nowrap; }
+.tip { font-size: .95rem; }
+#save { flex: none; position: sticky; bottom: .6rem; z-index: 1; box-shadow: 0 0 0 4px var(--road); }
+.take .go button { flex-grow: 1; }
+#status:not(:empty) { margin-top: .7rem; font-weight: 700; }
+[aria-busy] .phone svg { opacity: .55; }
+.again { background: var(--sign); color: #fff; font-weight: 700; padding: .7rem 1rem; border-radius: 6px; margin-top: .4rem; }
+main .again { max-width: none; }
+.again.bad { background: var(--care); color: var(--ink); }
+.reason h2 { font-size: 1.2rem; }
+.reason h2 ~ h2 { margin-top: 2rem; }
+.reason p { margin-top: .7rem; }
+.why { border-top: 2px solid var(--ink); margin-top: .7rem; }
+.why li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .8rem; padding: .65rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.why b { flex: 1 1 100%; font-size: 1.05rem; }
+.why .out b { flex: 0 1 auto; }
+.why b a { color: inherit; }
+.why s { text-decoration-color: var(--stop); text-decoration-thickness: 2px; }
+.why .tag { color: var(--stop); border: 2px solid; border-radius: 4px; font-weight: 900; padding: 0 .4rem; rotate: -3deg; }
+.why button { min-height: 44px; }
+@media (min-width: 60rem) {
+  .maker { display: grid; grid-template: "intro phone" auto "who phone" auto "save phone" auto "take phone" auto "reason phone" 1fr / minmax(0, 1fr) 25rem; gap: 1.6rem 5rem; margin-top: 1.4rem; }
+  .intro { grid-area: intro; } .who { grid-area: who; max-width: 34rem; } .take { grid-area: take; } .reason { grid-area: reason; margin-top: 1.6rem; }
+  .phone { grid-area: phone; width: 25rem; align-self: start; position: sticky; top: 1rem; }
+  #save { grid-area: save; position: static; max-width: 34rem; } .take { margin-top: -.6rem; } .take .go { max-width: 34rem; }
+}
+#call { width: min(27rem, calc(100vw - 1.5rem)); border: 0; border-radius: 14px; padding: 1.4rem; color: var(--ink); background: var(--paper); }
+#call::backdrop { background: rgb(12 21 18 / .7); }
+#call h2 { padding-right: 3rem; }
+#call h3 { margin-top: 1.2rem; font-size: 1rem; }
+#call ol { margin: .4rem 0 0; padding-left: 1.3rem; }
+#call-close { position: absolute; right: .7rem; top: .7rem; border: 0; width: 48px; padding: 0; }
+.call { font-variant-numeric: tabular-nums; }
+#call-tel { display: flex; align-items: center; justify-content: center; min-height: 58px; margin-top: .8rem; border-radius: 6px; background: var(--go); color: #fff; font-weight: 900; font-size: 1.35rem; text-decoration: none; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .6rem; }
+.answers > :nth-child(-n + 2) { grid-column: 1 / -1; }
+.answers > :last-child { grid-column: 1 / -1; border: 0; text-decoration: underline; }
+.until { display: flex; align-items: center; gap: .5rem; }
+.until label, .until button { white-space: nowrap; }
+.paste { display: grid; gap: 1.5rem 3.5rem; }
+.paste > section { grid-column: 1 / -1; }
+.paste label { display: block; margin-top: .7rem; font-weight: 500; }
+.paste .stamped { margin-top: 0; }
+#answer-status:not(:empty) { margin-top: .7rem; font-weight: 700; }
+@media (min-width: 60rem) { .paste { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } }
+.bars { max-width: 44rem; margin-top: 1.2rem; }
+.bars caption { text-align: left; font-weight: 700; padding-bottom: .5rem; }
+.bars td:nth-child(2) { width: 45%; }
+.bars td span { display: block; height: 1.1rem; background: var(--go); min-width: 2px; }
+.bars td:nth-child(3) { font-weight: 900; }
+.bars td:last-child { color: var(--soft); }
+
+@media (max-width: 30rem) { th, td { padding-inline: .25rem; font-size: .88rem; } thead th { white-space: normal; font-size: .78rem; vertical-align: bottom; } th:first-child { white-space: normal; } .row { grid-template-columns: 4.7rem minmax(0, 1fr); gap: 0 .8rem; } .stamp { font-size: .7rem; } .closed > .stamp span { white-space: nowrap; letter-spacing: -.04em; } .closed > .stamp b { font-size: 1.1rem; } .stamp b { font-size: .82rem; } .row:has(> .stamp) .do { margin-left: -5.5rem; } .row .do { gap: .4rem; } .do .call { flex: 1 1 7rem; white-space: normal; text-align: center; line-height: 1.3; } .do a:not(.call), .do button { white-space: nowrap; } .do a, .do button { padding-inline: .55rem; font-size: .86rem; } .top { padding-block: .1rem; flex-wrap: nowrap; } .top nav { flex-wrap: nowrap; gap: 0 1rem; } .lead { font-size: 1rem; line-height: 1.55; } .go { margin-top: .7rem; } .go button { padding-inline: .7rem; } .hint { margin-top: .3rem; font-size: .84rem; } .lead { margin-top: .8rem; } .desk { gap: 1.6rem; } .top nav { gap: 0 .9rem; } .bars td:last-child { display: none; } .bars td:nth-child(2) { width: 38%; } .bars th { white-space: nowrap; } .maker .lead { font-size: .97rem; margin-top: .5rem; } .maker { gap: .8rem; } .who button { font-size: .9rem; } }
+@media (prefers-reduced-motion: no-preference) { .closed > .stamp { animation: stamp .28s ease-out both; } .ghost { animation: ghost 2.6s .5s ease-in both; } .ghost i { animation: hit .22s 1.2s ease-out both; } @keyframes ghost { 0%, 72% { opacity: 1; transform: none; } 90% { opacity: 1; transform: translateY(90%) rotate(9deg); } 100% { opacity: 0; transform: translateY(260%) rotate(16deg); visibility: hidden; } } @keyframes hit { from { opacity: 0; scale: 1.8; } } @keyframes stamp { from { opacity: 0; transform: rotate(-7deg) scale(1.5); } } }
 @media (max-width: 23.4rem) { .call span { display: none; } }
 .call span { margin-right: .3em; }

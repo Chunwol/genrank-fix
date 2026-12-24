@@ -1,5 +1,5 @@
 // 체험 페이지의 문제를 GenRank.com API로 새로 받는다. 지수는 매주 일요일에 바뀐다.
-// 사용법: node tools/exams.mjs   (키 연결 필요, 업종마다 API를 6번쯤 부른다)
+// 사용법: node tools/exams.js   (키 연결 필요, 업종마다 API를 6번쯤 부른다)
 import { writeFile } from 'node:fs/promises';
 import { fetchQuestions } from '../skills/genrank-fix/scripts/exam.mjs';
 

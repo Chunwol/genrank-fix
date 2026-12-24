@@ -1,10 +1,10 @@
 // GenRank.com 주간 측정이 끝났으면 지역별 동물병원 답변을 받아 data/answers.json에 저장한다.
-// 사용법: GENRANK_API_KEY=... node tools/weekly.mjs [--force]
+// 사용법: GENRANK_API_KEY=... node tools/weekly.js [--force]
 // 같은 주를 이미 저장했으면 /runs 한 번만 부르고 끝낸다. 새 주를 받을 때는 약 80번을 쓴다(하루 100번인 무료 키로도 된다).
 import { readFile, writeFile } from 'node:fs/promises';
 import { call } from '../skills/genrank-fix/scripts/genrank.mjs';
-import { ADDRESS, areaOf, judge, roadAfter, whereIs } from '../site/match.mjs';
-import { checkAnswers } from './check-data.mjs';
+import { ADDRESS, NOT_CLINIC, areaOf, judge, phoneAfter, roadAfter, whereIs } from '../src/match.js';
+import { checkAnswers } from './check-data.js';
 
 const KEY = 'services-pets-vets';
 const language = 'ko';
@@ -70,6 +70,8 @@ function namesOf(now, area) {
   return names;
 }
 const out = [];
+// AI마다 병원을 몇 번 말했고 그때 전화번호도 적었는지. [말한 횟수, 전화번호까지 적은 횟수]
+const phones = [];
 let sample = null;
 for (const region of measured) {
   const now = results.find((r) => r.question.slug === slugOf(region));
@@ -78,6 +80,11 @@ for (const region of measured) {
   const old = saved?.week === weekBefore(done) ? saved.regions.find((r) => r.slug === region.slug)?.names : null;
   const previous = old ? null : await call(`/questions/${slugOf(region)}/results`, { language, week: weekBefore(done) }, { optional: true });
   const names = namesOf(now, areaOf({ name: region.name_ko, level: region.level, parent: byId.get(region.parent_id)?.name_ko }));
+  for (const r of now.responses) {
+    const said = r.entities.map((e) => e.name).filter((n) => !NOT_CLINIC.test(n));
+    const tally = (phones[nameOf(r.model_id)] ??= [0, 0]);
+    for (const name of said) { const has = phoneAfter(r.response_text, name, said); if (has !== null) { tally[0] += 1; tally[1] += has; } }
+  }
   const before = old ?? (previous?.week_start === weekBefore(done) ? previous.responses.flatMap((r) => r.entities) : null);
   const beforeIds = new Set(before?.map((e) => e.slug));
   for (const entry of names.values()) if (before && !beforeIds.has(entry.slug)) entry.fresh = true;
@@ -93,7 +100,7 @@ for (const region of measured) {
 }
 if (out.length < measured.length * 0.9) throw new Error(`지역 ${measured.length}곳 중 ${out.length}곳만 받았습니다. 저장하지 않습니다.`);
 const category = categories.find((c) => c.key === KEY);
-const data = { source: 'GenRank.com', week: done, previous: weekBefore(done), saved: new Date().toISOString(), category: { key: KEY, name: category?.name_ko ?? '동물병원' }, models, sample,
+const data = { source: 'GenRank.com', week: done, previous: weekBefore(done), saved: new Date().toISOString(), category: { key: KEY, name: category?.name_ko ?? '동물병원' }, models, phones: models.map((_, i) => phones[i] ?? [0, 0]), sample,
   questions: nation.map((q) => ({ slug: q.question.slug, text: q.question.text, asked: q.responses.length, names: [...namesOf(q, { sido: '', sigungu: '' }).values()] })) };
 checkAnswers({ ...data, regions: out });
 await writeFile(FILE, `${JSON.stringify(data, null, 1).slice(0, -2)},\n "regions": [\n${out.map((r) => JSON.stringify(r)).join(',\n')}\n ]\n}\n`);

@@ -1,14 +1,14 @@
 {
   "name": "genrank-fix",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
-  "description": "AI가 추천한 동물병원이 지금도 영업 중인지 GenRank.com 데이터와 인허가 기록으로 확인하는 웹 서비스",
+  "description": "아픈 밤에 전화할 동물병원 세 곳을 GenRank.com 데이터와 인허가 기록으로 골라 잠금화면 이미지로 만드는 웹 서비스",
   "type": "module",
   "license": "MIT",
   "engines": { "node": ">=20.11" },
   "scripts": {
-    "build": "node tools/build.mjs",
-    "weekly": "node tools/weekly.mjs",
-    "test": "node --test tests/core.test.mjs tests/cli.test.mjs tests/demo.test.mjs tests/site.test.mjs"
+    "build": "node tools/build.js",
+    "weekly": "node tools/weekly.js",
+    "test": "node --test tests/core.test.mjs tests/cli.test.mjs tests/demo.test.mjs tests/site.test.mjs tests/lock.test.mjs"
   }
 }

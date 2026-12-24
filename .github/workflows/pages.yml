@@ -21,7 +21,9 @@ jobs:
         with:
           node-version: 22
       - run: npm run build
-      - run: node --test tests/site.test.mjs
+      - run: node --test tests/site.test.mjs tests/lock.test.mjs
+      - name: 주소마다 다른 공유 그림
+        run: node tools/og.js
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

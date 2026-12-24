@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
-import { areaOf, building, forPets, judge, nameKey, namesIn, roadAfter, roadsIn, showPhone, toTM } from '../site/match.mjs';
-import { checkAnswers } from '../tools/check-data.mjs';
-import { esc, mapSvg, goTo, resultRow, stamped, summary } from '../site/view.mjs';
+import { areaOf, building, forPets, judge, nameKey, namesIn, roadAfter, roadsIn, showPhone, toTM } from '../src/match.js';
+import { checkAnswers } from '../tools/check-data.js';
+import { esc, mapSvg, goTo, resultRow, stamped, summary } from '../src/view.js';
 
 const row = (name, status, address, closed = '', x = 1, y = 1) => [name, status, '2020-01-01', closed, address, '0331234567', x, y];
 const area = { sido: '강원특별자치도', sigungu: '춘천시' };
@@ -74,6 +74,12 @@ test('첫 HTML에 결과, 측정 주, GenRank.com 링크가 들어 있다', buil
     assert.match(html, /https:\/\/www\.genrank\.com\/ko-kr\/(q|c|e)\//, file);
   }
   assert.match(await read('r/chuncheon/index.html'), /class="row (closed|open)/);
+  assert.match(await read('index.html'), /<text[^>]*>0\d+-\d+-\d{4}<\/text>/, '첫 HTML에 표지판과 전화번호');
+  // 공유 그림은 지역과 질문마다 다르고, og.js가 만들 목록에 모두 들어 있다.
+  const made = new Set(JSON.parse(await read('og/list.json')).map((o) => o.name));
+  for (const [file, name] of [['index.html', 'home'], ['r/chuncheon/index.html', 'chuncheon'], ['r/iksan/index.html', 'iksan'], ['found/index.html', 'found'], ['q/pets-vets-best-24h-emergency/index.html', 'pets-vets-best-24h-emergency']]) {
+    assert.ok((await read(file)).includes(`og/${name}.png">`), file); assert.ok(made.has(name), name);
+  }
 });
 test('모든 페이지의 제목이 다르고 안쪽 링크가 살아 있다', built, async () => {
   const pages = (await readdir(dist, { recursive: true })).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('index.html') && !/^(demo|skills)\//.test(f));

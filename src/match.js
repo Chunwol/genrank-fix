@@ -148,6 +148,8 @@ export function toTM(lat, lon) {
 }
 /** 축협, 가축, 야생동물 진료소는 개나 고양이를 데려갈 곳으로 권하지 않는다. */
 export const forPets = (row) => !/축협|축산|가축|낙농|농협|농업협동|양돈|양계|한우(?!리)|야생|수산|수생|산업동물|대동물\s?병원$/.test(row[NAME].replace(/(현|교|첨성|영|다)대동물|경북대동물|신대동물/, ''));
+/** 지도 서비스나 예약 화면처럼 병원이 아닌 이름은 세지 않는다. */
+export const NOT_CLINIC = /^(네이버|카카오|당근|구글|펫맵|강아지맵|내새꾸|농식품부|농림축산식품부|서울 용산$)/;
 export const near = (rows, [x, y], count) => rows.filter((r) => isOpen(r) && r[X] && forPets(r)).map((row) => ({ row, km: Math.hypot(row[X] - x, row[Y] - y) / 1000 })).sort((a, b) => a.km - b.km).slice(0, count);
 
 export const showPhone = (phone) => (phone.startsWith('02') ? phone.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3') : phone.replace(/^(\d{3,4}?)(\d{3,4})(\d{4})$/, '$1-$2-$3'));
@@ -156,11 +158,18 @@ export const sayDate = (date) => { const [y, m, d] = date.split('-').map(Number)
 export const findLink = (name, region) => `https://map.naver.com/p/search/${encodeURIComponent(region === '전국' || name.includes(region.replace(CITY, '')) ? name : `${region} ${name}`)}`;
 export const mapLink = (name, address) => `https://map.naver.com/p/search/${encodeURIComponent(`${placeOf(address).sigungu} ${name}`.trim())}`;
 
-/** 이름 뒤에 적힌 도로명 주소. 다음 병원 이름이나 200자 앞에서 멈춰 남의 주소를 가져오지 않는다. */
-export function roadAfter(text, name, others = [], region = null) {
+/** 그 이름 바로 뒤부터 다음 병원 이름 앞까지. 다른 병원의 주소나 전화번호를 가져오지 않게 한다. */
+function partOf(text, name, others, region, most) {
   const hit = text.match(whereIs(name, region));
-  if (!hit) return [];
+  if (!hit) return null;
   const from = hit.index + hit[0].length;
   const ends = others.filter((o) => nameKey(o) !== nameKey(name)).map((o) => text.slice(from).search(whereIs(o, region))).filter((i) => i >= 0);
-  return roadsIn(text.slice(from, from + Math.min(200, ...ends))).slice(0, 1);
+  return text.slice(from, from + Math.min(most, ...ends));
+}
+/** 이름 뒤 200자 안에 적힌 도로명 주소. */
+export const roadAfter = (text, name, others = [], region = null) => roadsIn(partOf(text, name, others, region, 200) ?? '').slice(0, 1);
+/** 이름 뒤 400자 안에 전화번호가 적혀 있는지. 글에 이름이 없으면 null. */
+export function phoneAfter(text, name, others = []) {
+  const part = partOf(text, name, others, null, 400);
+  return part === null ? null : /(?<!\d)0\d{1,3}[-.) ]{0,2}\d{3,4}[-. ]\d{4}(?!\d)/.test(part);
 }

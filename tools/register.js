@@ -1,6 +1,6 @@
 // 행정안전부 동물병원 인허가 파일(CSV)을 data/register.json으로 줄인다.
 // 받는 곳: https://www.data.go.kr/data/15155679/standard.do 의 URL → "전국 파일 다운로드"
-// 사용법: node tools/register.mjs 동물_동물병원.csv
+// 사용법: node tools/register.js 동물_동물병원.csv
 import { readFile, writeFile } from 'node:fs/promises';
 
 export function parseCsv(text) {

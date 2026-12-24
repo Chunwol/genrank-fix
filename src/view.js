@@ -1,5 +1,5 @@
 // 빌드한 HTML과 브라우저가 똑같이 그리는 조각들. 모두 문자열을 돌려주고, 밖에서 온 글자는 esc를 거친다.
-import { ADDRESS, CLOSED, LICENSED, NAME, PHONE, STATUS, X, Y, findLink, forPets, mapLink, placeOf, sayDate, showDate, showPhone, whereIs } from './match.mjs';
+import { ADDRESS, CLOSED, LICENSED, NAME, PHONE, STATUS, X, Y, findLink, forPets, mapLink, placeOf, sayDate, showDate, showPhone, whereIs } from './match.js';
 
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const GENRANK = 'https://www.genrank.com/ko-kr';
@@ -29,10 +29,10 @@ export function explain(name, j, regionLabel) {
   return '인허가 기록에서 같은 이름을 찾지 못했습니다. 이름이 다르게 적혔을 수 있으니 지도에서 먼저 확인하세요.';
 }
 
-/** 바로 갈 수 있는 병원의 전화·길 찾기·저장 단추. */
+/** 바로 갈 수 있는 병원의 전화·지도·잠금화면에 넣기 단추. */
 export function actions(row, other = false) {
   const phone = row[PHONE];
-  return `<p class="do">${phone ? `<a class="call" href="tel:${esc(phone)}" aria-label="${esc(called(row[NAME]))}에 전화 ${esc(showPhone(phone))}">${other ? `${esc(called(row[NAME]))}에 전화` : `<span>전화</span> ${esc(showPhone(phone))}`}</a>` : ''}<a href="${esc(mapLink(row[NAME], row[ADDRESS]))}" aria-label="${esc(called(row[NAME]))} 지도에서 보기">지도</a><button type="button" data-save="${esc(JSON.stringify(row))}" hidden>저장</button></p>`;
+  return `<p class="do">${phone ? `<a class="call" href="tel:${esc(phone)}" aria-label="${esc(called(row[NAME]))}에 전화 ${esc(showPhone(phone))}">${other ? `${esc(called(row[NAME]))}에 전화` : `<span>전화</span> ${esc(showPhone(phone))}`}</a>` : ''}<a href="${esc(mapLink(row[NAME], row[ADDRESS]))}" aria-label="${esc(called(row[NAME]))} 지도에서 보기">지도</a>${phone ? `<button type="button" data-keep="${esc(JSON.stringify(row))}" hidden>잠금화면에 넣기</button>` : ''}</p>`;
 }
 
 export const goTo = (j) => (j.state === 'closed' || j.state === 'paused' ? (j.next?.[PHONE] ? j.next : j.close?.row ?? j.next) : j.row) ?? null;
@@ -119,3 +119,13 @@ export function stamped(text, judged, region = null) {
 }
 /** 가족에게 보내거나 AI에게 다시 물을 때 붙일 글. */
 export const report = (judged, region, updated) => [`${region} 동물병원, 인허가 기록(${updated})으로 확인`, ...judged.map(({ name, j }) => { const t = goTo(j); const gone = j.state === 'closed' || j.state === 'paused'; return `- ${name}: ${explain(name, j, region)}${gone && t && t !== j.next ? ` 가까운 영업 중 병원은 ${t[NAME]}입니다.` : ''}${t?.[PHONE] ? ` (${t[NAME]} ${showPhone(t[PHONE])})` : ''}`; }), '밤에 문을 여는지는 전화로 확인하세요.'].join('\n');
+
+const DROPPED = { day: '낮에만 진료', silent: '전화를 받지 않음', mine: '직접 뺐음', closed: '새 기록에서 영업 중이 아님' };
+/** 잠금화면에 넣은 까닭, 뺀 까닭 한 줄. */
+export function whyRow({ name, row, state, count = 0, slug = null, why = '', on = null, km = null, all = false }, { root, asked }) {
+  const said = slug ? `<a href="${esc(entityUrl(slug))}">AI ${asked}곳 중 ${count}곳이 답함</a>` : 'AI의 답에는 없던 곳';
+  const title = slug ? `<a href="${root}h/${encodeURIComponent(slug)}/">${esc(name)}</a>` : esc(name);
+  if (state === 'closed') return `<li class="out"><b><s>${title}</s></b><span class="tag">${row[CLOSED] ? `${showDate(row[CLOSED])} 폐업` : '영업 안 함'}</span><span>${said}</span></li>`;
+  if (state === 'dropped') return `<li class="out"><b><s>${title}</s></b><span>${DROPPED[why]}${on ? `, ${dayText(on)} 확인` : ''}</span><button type="button" data-back="${esc(JSON.stringify(row))}">되돌리기</button></li>`;
+  return `<li><b>${title}</b><span>${sayDate(row[LICENSED])} 인허가, 영업 중${all ? ', 이름에 24시' : ''}${km === null ? '' : `, ${kmText(km)}`}</span><span>${said}, <a href="${esc(mapLink(row[NAME], row[ADDRESS]))}">지도</a></span></li>`;
+}
